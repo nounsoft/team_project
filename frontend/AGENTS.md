@@ -1,0 +1,205 @@
+# frontend/AGENTS.md (프론트 담당 폴더)
+
+> **작업 전에 읽을 파일 (모두 연 뒤에 코드를 쓴다)**
+> 1. `../AGENTS.md`: 공통 규칙(담당 범위, 이름 규칙, 동시 작업·계약 변경 절차, 환경 변수)
+> 2. `../docs/api.md`: API 주소, 요청·응답 형식, 오류 코드, 프론트 함수 이름 → `src/api/`, `src/mocks/`가 이 문서와 같아야 한다
+> 3. `../db/schema.md`: "4. 코드 값"(→ `src/constants/codes.js` 원본), "3. 계산 규칙"(화면에 보여줄 값의 의미)
+> 4. 이 파일
+>
+> 충돌하면 `docs/api.md` → `db/schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만).
+
+## 1. 맡은 일
+
+화면 7개, 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
+4일차부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
+
+## 1-1. 발급·가입 (1일차, 프론트 담당)
+
+| 서비스 | 받는 것 | 넣는 곳 |
+| --- | --- | --- |
+| Figma | 팀 파일 1개 만들고 팀원 초대 | 없음 |
+| 카카오 Developers (선택, 지도 표시할 때만) | 앱 등록 → JavaScript 키. 플랫폼 → Web에 `http://localhost:5173`과 Vercel 화면 주소 등록 | `frontend/.env`의 `VITE_KAKAO_MAP_KEY` + Vercel 화면 프로젝트 환경 변수 |
+
+- 이 폴더에는 **비밀 키를 두지 않는다**. Cloudinary·TourAPI·DB 키는 받지도, 넣지도 않는다(사진 업로드 서명은 서버가 준다).
+- Vercel 화면 프로젝트 이름은 `team-project`(저장소는 `team_project`지만 웹 주소에 밑줄을 쓸 수 없음). 이 이름이 미리보기 주소와 서버의 `CLIENT_URL_PATTERN`에 들어간다.
+- Vercel 화면 프로젝트의 환경 변수: `VITE_API_URL`은 **Production = 클라우드타입 시연 서버(`travel-api`) 주소, Preview = 클라우드타입 개발 서버(`travel-api-dev`) 주소**, `VITE_USE_MOCK=false`, (선택) `VITE_KAKAO_MAP_KEY`. `VITE_` 값은 빌드할 때 들어가므로 바꾼 뒤에는 다시 배포한다.
+- 네이버 지도·카카오맵 검색 링크는 키 없이 주소만 만든다.
+
+## 2. 사용 패키지 (이 외에 추가하면 PR에 이유를 적는다)
+
+버전은 최상위 `AGENTS.md` "기술 스택 버전" 표가 원본이다. `package.json`에 정확한 버전으로 적는다.
+
+| 패키지 | 버전 |
+| --- | --- |
+| `react`, `react-dom` | 19.3.1 |
+| `react-router` | 7.18.7 (**`react-router-dom` 아님**. `import { BrowserRouter, Routes, Route, Link, useNavigate, useSearchParams } from 'react-router'`) |
+| `vite` | 8.4.0 |
+| `@vitejs/plugin-react` | 6.3.0 |
+| `tailwindcss`, `@tailwindcss/vite` | 4.3.5 |
+
+`package.json`에 `"engines": { "node": "24.x" }`. 같은 폴더에 `.npmrc`(`save-exact=true`, `engine-strict=true`). 패키지를 설치하거나 바꾼 뒤에는 최상위에서 `npm run check:versions`.
+사진 압축은 패키지 없이 브라우저 `canvas`로 한다. 서버 호출은 `fetch`만 쓴다(axios 쓰지 않음).
+
+`package.json` scripts: `dev`(vite), `build`(vite build), `preview`. 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음)
+
+## 3. 폴더와 파일 (이 이름 그대로 만든다)
+
+```text
+frontend/
+├── package.json
+├── .env.example          VITE_API_URL=http://localhost:4000 / VITE_USE_MOCK=true
+├── vercel.json           { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }  ← 새로고침 시 404 방지
+├── index.html
+├── vite.config.js        plugins: [react(), tailwindcss()]
+└── src/
+    ├── main.jsx          <BrowserRouter><AuthProvider><App/></AuthProvider></BrowserRouter>
+    ├── App.jsx           라우트 정의 (4절)
+    ├── index.css         @import "tailwindcss"; + @theme (8절)
+    ├── constants/
+    │   └── codes.js      db/schema.md "codes.js 원본"을 그대로 복사 (직접 수정 금지)
+    ├── api/
+    │   ├── client.js     공통 요청 함수 (5절)
+    │   ├── auth.js       signup, login, getMe
+    │   ├── places.js     getRecommendations, getPlace
+    │   └── records.js    getMyRecords, createRecord, updateRecord, deleteRecord, getUploadSignature, uploadImage
+    ├── mocks/            가짜 응답. docs/api.md 예시와 필드 이름까지 같게
+    │   ├── auth.js
+    │   ├── places.js
+    │   └── records.js
+    ├── hooks/
+    │   └── useAuth.js    AuthProvider + useAuth (6절)
+    ├── utils/
+    │   ├── image.js      compressImage, thumbUrl (7절)
+    │   ├── links.js      naverMapUrl, kakaoMapUrl (7절)
+    │   └── format.js     formatWon, formatDate
+    ├── components/
+    │   ├── Layout.jsx        헤더(로고, 로그인/마이페이지 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
+    │   ├── Loading.jsx       로딩 표시
+    │   ├── ErrorMessage.jsx  props: message, onRetry
+    │   ├── RequireAuth.jsx   로그인 안 했으면 /login?redirect=<현재 경로>로 보냄
+    │   ├── PlaceCard.jsx     props: place(PlaceSummary)
+    │   ├── TagList.jsx       props: ages, purposes, companions → 한글 표시
+    │   ├── RestaurantList.jsx props: restaurants
+    │   ├── StayList.jsx      props: stays
+    │   ├── CostSummary.jsx   props: cost
+    │   ├── ReviewList.jsx    props: reviews
+    │   └── PhotoUploader.jsx props: value(images[]), onChange(images[])
+    └── pages/
+        ├── HomePage.jsx
+        ├── ConditionPage.jsx
+        ├── ResultPage.jsx
+        ├── PlaceDetailPage.jsx
+        ├── RecordFormPage.jsx
+        ├── LoginPage.jsx     (4일차부터 DB 담당)
+        └── MyPage.jsx        (4일차부터 DB 담당)
+```
+
+## 4. 라우트 (주소와 쿼리 이름 고정)
+
+| 주소 | 페이지 | 로그인 | 비고 |
+| --- | --- | --- | --- |
+| `/` | HomePage | - | "추천 받기" → `/conditions` |
+| `/conditions` | ConditionPage | - | 연령대·목적 필수, 동행 선택. 제출 → `/results?age=20s&purpose=photo&companion=couple` |
+| `/results` | ResultPage | - | 쿼리 `age`, `purpose`, `companion`, `includeVisited`를 그대로 `getRecommendations`에 넘김. 필수 값이 없으면 `/conditions`로 |
+| `/places/:id` | PlaceDetailPage | - | `getPlace(id)` |
+| `/places/:id/record` | RecordFormPage (새 기록) | 필요 | 저장 후 `/places/:id` |
+| `/records/:recordId/edit` | RecordFormPage (수정) | 필요 | `getMyRecords()`에서 해당 기록을 찾아 채움 |
+| `/login` | LoginPage | - | 쿼리 `redirect`(기본 `/`). 로그인·가입 탭 |
+| `/mypage` | MyPage | 필요 | `getMyRecords()` |
+| `*` | 없는 주소 | - | "페이지를 찾을 수 없습니다" + 홈 링크 |
+
+모든 페이지는 `Layout` 안에 둔다. 쿼리 이름은 API와 같은 `age`, `purpose`, `companion`을 쓴다(`with` 금지).
+
+## 5. 서버 호출 규칙 (`src/api/`)
+
+- 페이지와 컴포넌트는 `fetch`를 직접 부르지 않는다. 반드시 `src/api/*.js`의 함수만 쓴다.
+- 함수 이름과 인자는 `docs/api.md` "3. API 목록"의 "프론트 함수" 열과 같다.
+- 모든 함수는 응답의 `data` 안쪽만 돌려준다. 예: `getPlace(id)` → `{ place, restaurants, stays, nearby, cost, reviews, visited }`
+
+`client.js`가 할 일:
+
+```js
+// 사용 예: request('/api/places/recommend', { query: { age, purpose, companion } })
+//         request('/api/records', { method: 'POST', body, auth: true })
+export class ApiError extends Error { /* status, code, message */ }
+export async function request(path, { method = 'GET', query, body, auth = false } = {}) { /* ... */ }
+```
+
+1. 주소: `import.meta.env.VITE_API_URL + path` (+ `query`에서 값이 `undefined`·`''`인 항목은 뺌)
+2. 토큰: `localStorage`의 `travelGuide.token`이 있으면 **항상** `Authorization: Bearer` 헤더를 붙인다(로그인 "선택" API에서도 가본 곳이 반영되도록). `auth: true`인데 토큰이 없으면 요청하지 않고 `ApiError(401, 'UNAUTHORIZED')`
+3. 응답이 `{ error }`면 `ApiError(status, error.code, error.message)`를 던진다. 네트워크 오류는 `ApiError(0, 'NETWORK_ERROR', '서버에 연결할 수 없습니다')`
+4. `UNAUTHORIZED`를 받으면 토큰을 지우고 `window.dispatchEvent(new Event('auth:logout'))`
+5. `localStorage`의 토큰을 읽고 쓰는 곳은 `client.js`와 `useAuth.js` 두 곳뿐이다.
+
+가짜 응답 전환: 각 api 함수 첫 줄에서 `if (import.meta.env.VITE_USE_MOCK === 'true') return mock.getPlace(id);` 처럼 `src/mocks/`의 같은 이름 함수를 부른다. 가짜 응답도 `data` 안쪽 모양으로 돌려준다.
+
+## 6. 로그인 상태 (`src/hooks/useAuth.js`, 3일차 저녁까지 완성)
+
+```js
+// const { user, isLoggedIn, loading, login, signup, logout } = useAuth();
+// login(email, password), signup({ email, password, nickname, ageGroup, agreed }) → 성공 시 user, 실패 시 ApiError를 던짐
+// 앱 시작 시 토큰이 있으면 getMe()로 user를 채운다. 'auth:logout' 이벤트를 받으면 user를 비운다.
+```
+
+- 토큰 저장 키: `travelGuide.token` (다른 이름 금지)
+- 로그인 성공 후 `redirect` 쿼리 주소로 이동한다.
+- 상세 화면의 "다녀왔어요": 로그인했으면 `/places/:id/record`, 아니면 `/login?redirect=/places/:id/record`
+
+## 7. 사진, 링크, 표시 규칙
+
+**사진 업로드 (`PhotoUploader` + `utils/image.js` + `api/records.js`)**
+1. `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>`. 이미 올린 것과 합쳐 5장이 넘으면 막는다.
+2. `compressImage(file)`: canvas에 다시 그려 긴 변 최대 1600px, `image/webp` 품질 0.8로 만든다. 이렇게 하면 위치 정보(GPS)도 지워진다. 결과가 5MB를 넘으면 "사진이 너무 큽니다"로 막는다.
+3. 사진마다 `getUploadSignature()`를 새로 받고 `uploadImage(blob, signature)`로 Cloudinary에 직접 올린다. form-data 항목은 `file`, `api_key`, `timestamp`, `signature`, `folder`, `allowed_formats` (값은 서명 응답 그대로)
+4. Cloudinary 응답의 `secure_url` → `url`, `public_id` → `publicId`로 바꿔 `{ url, publicId }`를 기록에 넣는다.
+5. 사진 파일을 우리 서버(`/api/records`)로 보내지 않는다.
+
+**썸네일 `thumbUrl(url, width = 400)`**: 주소에 `/image/upload/`가 있으면(Cloudinary) 그 뒤에 `w_<width>,c_fill,q_auto,f_auto/`를 넣는다. 아니면(TourAPI 사진) 그대로 돌려준다. `null`이면 기본 이미지를 보여준다.
+
+**지도 링크 (`utils/links.js`)**: 이름 앞에 지역 한글명을 붙여 검색한다.
+- `naverMapUrl(name, region)` → `https://map.naver.com/p/search/` + `encodeURIComponent(REGIONS[region] + ' ' + name)`
+- `kakaoMapUrl(name, region)` → `https://map.kakao.com/?q=` + 같은 검색어
+- 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다.
+
+**표시**
+- 코드 값은 `constants/codes.js`로 한글로 바꿔 보여준다. 화면에 영문 코드가 보이면 버그다.
+- 금액: `formatWon(n)` → `"12,000원"`, `null`이면 `"정보 없음"`
+- 예상 비용: `"1인 1박 약 10.7만~18.9만 원 (교통비 제외, 2026-12-01 기준)"`. `cost.missing`이 있으면 "숙소 가격 정보 없음 항목은 제외" 같은 안내를 붙인다.
+- 후기 글은 `{text}`로만 출력한다. `dangerouslySetInnerHTML` 금지.
+- 날짜: `visitedAt`은 이미 `"YYYY-MM-DD"`이므로 그대로 보여주거나 `formatDate`로 `"2026.11.20"`.
+
+## 8. 디자인 규칙 (Tailwind v4)
+
+- `tailwind.config.js`를 만들지 않는다. 색·글꼴은 `src/index.css`의 `@theme`에만 둔다.
+
+```css
+@import "tailwindcss";
+@theme {
+  --color-primary: #2563eb;   /* 1일차 디자인 기준으로 바꿈 */
+  --color-accent: #f59e0b;
+  --font-sans: "Pretendard", system-ui, sans-serif;
+}
+```
+
+- 컴포넌트에서 색은 `bg-primary`, `text-accent`처럼 테마 이름으로만 쓴다. `bg-[#123456]` 같은 임의 색 금지.
+- 모바일(360px) 먼저 만들고 `md:`로 PC를 맞춘다.
+- 사진에는 `alt`(여행지·맛집 이름), 버튼은 최소 높이 44px, 아이콘만 있는 버튼에는 `aria-label`.
+- 서버(클라우드타입 무료)는 하루 한 번 멈추거나 잠깐 응답이 없을 수 있다. 네트워크 오류(`NETWORK_ERROR`)는 "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요" + 다시 시도 버튼으로 보여준다.
+- 모든 데이터 화면은 세 상태를 처리한다: 로딩(`Loading`), 오류(`ErrorMessage` + 다시 시도), 빈 결과("조건에 맞는 여행지가 없습니다").
+
+## 9. 하지 않는 것
+
+- TourAPI·Cloudinary 관리 API를 직접 부르지 않는다(Cloudinary 업로드만 예외).
+- 비밀 값을 `.env`나 코드에 넣지 않는다. 이 폴더의 환경 변수는 `VITE_API_URL`, `VITE_USE_MOCK` 두 개뿐이다. 지도 표시(선택)를 할 때만 `VITE_KAKAO_MAP_KEY`를 추가한다(도메인이 제한된 공개용 키).
+- `docs/api.md`에 없는 필드를 읽거나 보내지 않는다. 필요하면 `// TODO(계약):`을 남기고 멈춘다.
+- `backend/`, `db/`의 파일을 고치지 않는다.
+
+## 10. 일정별 완료 기준
+
+| 일차 | 완료 기준 |
+| --- | --- |
+| 1 | `npm run dev` 동작, Tailwind 테마 적용, 라우트 뼈대, `codes.js` 복사, mocks 3개 파일 |
+| 2 | Layout, Home, Conditions, Results가 가짜 응답으로 동작 |
+| 3 | PlaceDetail(맛집·숙소·인접·비용·후기 자리) 완성, `useAuth.js` 완성 |
+| 4 | `VITE_USE_MOCK=false`로 실제 서버 연결, RecordForm + 사진 업로드 |
+| 5 | 공개 후기 표시, 모바일 확인, Vercel 배포(`VITE_API_URL`=클라우드타입 시연 서버 주소) |

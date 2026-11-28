@@ -1,0 +1,179 @@
+# db/AGENTS.md (DB 담당 폴더)
+
+> **작업 전에 읽을 파일 (모두 연 뒤에 코드를 쓴다)**
+> 1. `../AGENTS.md`: 공통 규칙(담당 범위, 이름 규칙, 동시 작업·계약 변경 절차, 환경 변수, 발급 목록)
+> 2. `schema.md`: 이 폴더의 원본. 스크립트가 넣는 데이터는 필드 이름·타입·코드 값까지 이 문서와 같아야 한다 → `scripts/lib/codes.js`는 "codes.js 원본"의 복사본
+> 3. 이 파일
+> 4. (4일차부터 화면 지원 시) `../frontend/AGENTS.md`, `../docs/api.md`
+>
+> 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). 예외는 4일차부터의 `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx`.
+
+## 1. 맡은 일
+
+- Atlas 관리: 데이터베이스 `travel_dev`·`travel_prod`, 팀원별 DB 계정, Network Access
+- `schema.md` 관리(계약 문서. 바꿀 때는 최상위 `AGENTS.md` "계약 변경" 절차)
+- 데이터 수집·정리: TourAPI·지자체 데이터 → `places`, `restaurants`, `stays`
+- 태그·가격 입력(공유 스프레드시트) → CSV → DB
+- 데이터 검수, 시연 계정·데이터 준비
+- 4일차부터: `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx` 지원(그때는 `frontend/AGENTS.md`를 따른다)
+
+## 1-1. 발급·가입 (1일차 오전, DB 담당. 위에서부터 순서대로)
+
+| 순서 | 서비스 | 받는 것 | 넣는 곳 |
+| --- | --- | --- | --- |
+| 1 | 공공데이터포털 "한국관광공사_국문 관광정보 서비스" 활용 신청 | 인증키. **디코딩** 키를 쓴다(인코딩 키를 쓰면 이중 인코딩으로 인증 오류가 나기 쉬움) | `db/.env`의 `TOURAPI_KEY` |
+| 2 | 공공데이터포털 "비짓제주 관광정보 Open API" (선택) | 인증키 | 필요해지면 `db/.env`에 이름을 정해 추가하고 `.env.example`에도 적는다 |
+| 3 | 공공데이터포털 "관광지 집중률 방문자 추이 예측" (선택, 시간 남으면) | 인증키 | 위와 같음 |
+| 4 | 공공데이터포털 "전국관광지정보표준데이터" | 파일 내려받기(키 없음) | `db/data/`에 원본 파일을 두지 말고 필요한 행만 CSV로 옮긴다 |
+| 5 | MongoDB Atlas | 클러스터·데이터베이스·DB 계정(10절) | 계정별 접속 주소를 팀 비밀 메모에 적어 각 담당에게 전달 |
+| - | (직접 생성) `DEMO_PASSWORD` | 12자 이상 무작위 문자열 | `db/.env` |
+
+- 공공데이터포털 키는 신청 후 실제로 동작하기까지 시간이 걸릴 수 있다. 가장 먼저 신청하고, 그동안 스프레드시트 수작업 입력으로 진행한다.
+- **`TOURAPI_KEY`는 `db/.env`에만 둔다.** 백엔드·프론트·배포 서비스(Vercel·클라우드타입)에 주지 않는다.
+- `db/`는 배포하지 않으므로 배포 서비스에 등록할 값이 없다.
+
+## 2. 데이터 쓰기 범위 (중요)
+
+| 컬렉션 | 이 폴더 스크립트 |
+| --- | --- |
+| `places`, `restaurants`, `stays` | 쓴다. **이 폴더만** 쓴다 |
+| `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다 |
+
+- 컬렉션을 통째로 지우는 코드(`drop`, 조건 없는 `deleteMany({})`) 금지
+- 다시 실행해도 결과가 같게 만든다(upsert). 스크립트를 두 번 돌려도 데이터가 두 배가 되면 안 된다.
+- 다시 수집할 때 사람이 넣은 값(`ages`, `purposes`, `companions`, `fee`, `priceMin`, `priceMax`, `priceDate`, `summary`, `restaurantIds`, `stayIds`)을 덮어쓰지 않는다. TourAPI에서 오는 필드만 `$set` 한다.
+
+## 3. 사용 패키지
+
+버전은 최상위 `AGENTS.md` "기술 스택 버전" 표가 원본이다. `package.json`에 정확한 버전으로 적는다.
+
+| 패키지 | 버전 |
+| --- | --- |
+| `mongodb` (기본 드라이버) | 7.9.1 (백엔드 mongoose 9.13 안의 드라이버와 같은 7.9 계열) |
+| `bcryptjs` | 3.0.3 (시연 계정 비밀번호, 백엔드와 같은 버전·cost 10) |
+| `csv-parse` | 7.0.3 |
+| `csv-stringify` | 6.9.0 |
+
+`dotenv`는 쓰지 않는다. 스크립트는 `node --env-file=.env scripts/…`로 실행한다(`.env`가 없으면 바로 오류가 나서 실수를 막음).
+`package.json`에 `"engines": { "node": "24.x" }`. 같은 폴더에 `.npmrc`(`save-exact=true`, `engine-strict=true`). 패키지를 설치하거나 바꾼 뒤에는 최상위에서 `npm run check:versions`.
+**Mongoose를 쓰지 않는다**, `backend/`의 파일을 import 하지 않는다. 두 폴더가 서로 얽히지 않게 하기 위해서다. 서버 호출은 Node 기본 `fetch`.
+
+`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
+
+## 4. 폴더와 파일
+
+```text
+db/
+├── AGENTS.md
+├── schema.md                원본 스키마 (계약 문서)
+├── package.json
+├── .env.example             MONGODB_URI= / TOURAPI_KEY= / DEMO_PASSWORD=
+├── data/                    공유 스프레드시트에서 내려받은 CSV (커밋함)
+│   ├── places.csv
+│   ├── restaurants.csv
+│   ├── stays.csv
+│   ├── candidates/          지역별 여행지 후보 CSV (커밋함)
+│   └── cache/               TourAPI 원본 응답 저장 (커밋하지 않음, .gitignore)
+└── scripts/
+    ├── lib/
+    │   ├── connect.js       getDb(): 접속 + 안전장치 (5절)
+    │   ├── codes.js         db/schema.md "codes.js 원본"을 그대로 복사 (직접 수정 금지)
+    │   ├── tourapi.js       TourAPI 호출 + cache 저장 (6절)
+    │   ├── csv.js           readCsv, writeCsv, splitList("a|b" → ["a","b"]), joinList
+    │   └── validate.js      문서 하나를 schema.md 규칙으로 검사, 틀린 줄 번호와 이유를 모아 반환
+    ├── fetchTourApi.js      후보 수집, 상세·주변 맛집·숙소 채우기 (7절)
+    ├── importCsv.js         태그·가격 CSV → DB (8절)
+    └── seedDemo.js          시연 계정·기록·후기 (9절)
+```
+
+## 5. 접속과 안전장치 (`scripts/lib/connect.js`)
+
+- `MONGODB_URI` 경로의 DB 이름을 읽어 실행할 때마다 `대상 DB: travel_dev`처럼 먼저 출력한다.
+- DB 이름이 `travel_prod`면 명령에 `--prod`가 없을 때 아무것도 쓰지 않고 종료한다.
+- 쓰기 전에 몇 건을 넣고, 바꾸고, 건너뛸지 출력하고, `--dry-run`이면 쓰지 않고 거기서 멈춘다.
+- 모든 스크립트는 `--dry-run`을 지원한다. 처음에는 반드시 `--dry-run`으로 확인한다.
+
+## 6. TourAPI 호출 (`scripts/lib/tourapi.js`)
+
+> 1일차 확인: 공공데이터포털의 TourAPI 문서에서 **서비스 이름·버전**(예: KorService1/KorService2), 오퍼레이션 이름, 파라미터, 지역 코드를 확인하고 이 절의 이름을 실제 문서에 맞춘다. 아래는 일반적인 형태다.
+
+- 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
+- 콘텐츠 유형: 관광지 `12`, 숙박 `32`, 음식점 `39` (문서로 확인)
+- 필드 변환: `contentid` → `_id`(문자열), `title` → `name`, `addr1` → `address`, `mapy` → `lat`(숫자), `mapx` → `lng`(숫자), `firstimage` → `image`(없으면 `null`), 상세의 `overview` → `description`(HTML 태그 제거)
+- 하루 호출 한도가 있다. 같은 요청은 `data/cache/`에 저장한 응답을 다시 쓴다(`--refresh`일 때만 새로 호출). 호출 사이에 0.2초 쉰다.
+- 키가 없거나 승인 전이면 "TOURAPI_KEY가 없습니다. 스프레드시트 수작업 입력으로 진행하세요"를 출력하고 끝낸다.
+
+## 7. 수집 순서 (`fetchTourApi.js`)
+
+```text
+① 후보 수집   node scripts/fetchTourApi.js candidates --region gangwon
+              → data/candidates/gangwon.csv (id, name, address, image 있음 여부)
+② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
+③ 상세 채우기  node scripts/fetchTourApi.js details --dry-run   (확인 후 --dry-run 빼고 실행)
+              → places.csv의 각 id에 대해 상세(소개·주소·좌표·사진)를 받아 places에 upsert
+              → restaurantIds·stayIds가 비어 있으면 그 여행지 좌표 반경 3km 안의 음식점·숙박을 가까운 순 3곳·2곳 골라 restaurants·stays에 upsert하고 id를 채움
+              → 고른 맛집·숙소를 data/restaurants.csv, data/stays.csv에 추가(가격 입력용)
+④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
+⑤ 반영        node scripts/importCsv.js --dry-run → node scripts/importCsv.js
+```
+
+`region`은 TourAPI 주소로 추정하지 말고 `places.csv`의 `region` 칸(사람이 입력한 코드)을 쓴다.
+
+## 8. CSV 형식 (스프레드시트 열 이름 = 이 표)
+
+- Google 스프레드시트 → 파일 → 다운로드 → CSV. 인코딩 UTF-8, 첫 줄은 열 이름
+- 여러 값은 `|`로 구분: `20s|30s` (쉼표 금지)
+- 빈 칸 = `null`. 금액은 숫자만(`12000`, 쉼표·"원" 금지)
+- 코드 값만 쓴다(`photo`, `gangwon`). 스프레드시트에 드롭다운(데이터 확인)을 걸어 오타를 막는다
+- 개인정보·키를 넣지 않는다(이 파일들은 GitHub에 올라간다)
+
+| 파일 | 열 (이 순서, 이 이름) |
+| --- | --- |
+| `places.csv` | `id`, `name`, `region`, `summary`, `ages`, `purposes`, `companions`, `fee`, `hours`, `priceDate`, `restaurantIds`, `stayIds` |
+| `restaurants.csv` | `id`, `name`, `menu`, `priceMin`, `priceMax` |
+| `stays.csv` | `id`, `name`, `type`, `priceMin`, `priceMax` |
+
+직접 입력하는 곳(TourAPI에 없음)은 `id`를 `manual-<지역코드>-<두 자리 번호>`로 정하고, `address`·`lat`·`lng` 열을 추가로 채운다(그 행만).
+
+`importCsv.js` 규칙:
+1. 모든 행을 `scripts/lib/validate.js`로 먼저 검사한다. **한 행이라도 틀리면 아무것도 쓰지 않고** 틀린 줄 번호와 이유를 전부 출력한다(예: `places.csv 7행: purposes에 "사진" → 코드가 아님`).
+2. `restaurantIds`·`stayIds`에 적힌 id가 DB나 CSV에 없으면 오류.
+3. `priceMin > priceMax`면 오류.
+4. 통과하면 해당 필드만 `$set`(upsert), `updatedAt` 갱신, 새 문서는 `createdAt`도.
+
+## 9. 시연 데이터 (`seedDemo.js`)
+
+- `node scripts/seedDemo.js --prod` (시연용 DB에 넣을 때), 개발 DB에는 `--prod` 없이
+- 시연 계정 2개: `demo1@demo.travel-guide.kr`(닉네임 "여행러버", 20s), `demo2@demo.travel-guide.kr`(닉네임 "주말여행", 40s), 비밀번호는 `DEMO_PASSWORD`를 `bcryptjs.hash(…, 10)`
+- 필드는 `schema.md` users·records 그대로(`agreedAt` 포함, `visitedAt`은 `Date`)
+- 실행할 때마다 시연 계정의 기록을 먼저 지우고 다시 만든다(시연 계정 것만)
+- 공개 후기 여러 개를 서로 다른 여행지에 넣어 상세 화면이 비지 않게 한다. 사진은 넣지 않는다(빈 배열)
+
+## 10. Atlas 설정 (1일차)
+
+| 항목 | 값 |
+| --- | --- |
+| 클러스터 | 무료 M0 1개 |
+| 데이터베이스 | `travel_dev`, `travel_prod` |
+| DB 계정 | `dev_fe`, `dev_be`, `dev_db` → `travel_dev` readWrite / `app_dev` → `travel_dev` readWrite (클라우드타입 개발 서버 `travel-api-dev` 전용) / `app_prod` → `travel_prod` readWrite (클라우드타입 시연 서버 `travel-api` 전용, 팀원 컴퓨터에 두지 않음) / `seed_prod` → `travel_prod` readWrite (DB 담당만, 시연 데이터용) |
+| Network Access | `0.0.0.0/0` (클라우드타입 서버의 고정 바깥 IP가 문서에서 확인되지 않음, 학습용). 그래서 계정 비밀번호는 길고 무작위로 |
+| 팀원 초대 | Access Manager: DB 담당·팀장 Project Owner, 나머지 Read/Write |
+| 전달 | 접속 주소는 팀 비밀 메모에만. 채팅·코드 금지 |
+
+## 11. 하지 않는 것
+
+- `backend/`, `frontend/` 파일을 import 하거나 고치기
+- `users`·`records`에 시연 계정 외 데이터 쓰기
+- 컬렉션 삭제, 조건 없는 대량 삭제
+- `schema.md`에 없는 필드를 DB에 넣기(필요하면 계약 변경 PR)
+- 저작권이 불분명한 사진 넣기(`image`는 TourAPI 제공 사진만, 없으면 `null`)
+
+## 12. 일정별 완료 기준
+
+| 일차 | 완료 기준 |
+| --- | --- |
+| 1 | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스프레드시트(탭 3개, 드롭다운) 생성 |
+| 2 | `connect.js`·`tourapi.js`·`fetchTourApi.js candidates`, `travel_dev`에 여행지 5곳 이상(태그 포함) |
+| 3 | 여행지 34곳·맛집·숙소 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
+| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js` |
+| 6 | 데이터 검수, `travel_prod`에 실제 데이터 + 시연 데이터, 시연 영상 |

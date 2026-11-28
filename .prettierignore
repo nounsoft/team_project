@@ -1,0 +1,4 @@
+# 문서는 표 정렬이 크게 바뀌지 않게 제외
+**/*.md
+package-lock.json
+db/data/
