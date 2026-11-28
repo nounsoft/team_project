@@ -96,7 +96,8 @@ db/
 
 ## 6. TourAPI 호출 (`scripts/lib/tourapi.js`)
 
-> 1일차 확인: 공공데이터포털의 TourAPI 문서에서 **서비스 이름·버전**, 오퍼레이션 이름, 파라미터, 지역 코드를 확인한다. 지금 코드는 `KorService2`(`areaBasedList2`, `detailCommon2`, `locationBasedList2`)와 법정동 시·도 코드(`lDongRegnCd`) 기준이다. 다르면 `scripts/lib/tourapi.js` 맨 위 상수(`BASE_URL`, `OPERATION`, `CONTENT_TYPE`, `REGION_LDONG`)만 고친다.
+> **2026-11-29 실제 호출로 확인함:** 서비스 `한국관광공사_국문 관광정보 서비스_GW`(엔드포인트 `https://apis.data.go.kr/B551011/KorService2`, 개발계정 자동승인, 24개월). 오퍼레이션 `areaBasedList2`(목록), `detailCommon2`(상세), `locationBasedList2`(좌표 주변), `searchKeyword2`(이름 검색), 법정동 시·도 코드(`lDongRegnCd`, 제주 `50`), 콘텐츠 유형 관광지 `12`·숙박 `32`·음식점 `39`. 바뀌면 `scripts/lib/tourapi.js` 맨 위 상수만 고친다.
+> 상세 응답에는 `cpyrhtDivCd`(사진 저작권 유형)가 있다. 사진을 쓸 때는 화면 하단에 "자료 출처: 한국관광공사"를 표기한다.
 
 - 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
 - 콘텐츠 유형: 관광지 `12`, 숙박 `32`, 음식점 `39` (문서로 확인)
@@ -108,13 +109,16 @@ db/
 ## 7. 수집 순서 (`fetchTourApi.js`)
 
 ```text
-① 후보 수집   npm run fetch -- candidates --region gangwon [--limit 30]
-              → data/candidates/gangwon.csv (id, name, address, image 있음 여부)
+① 후보 수집   npm run fetch -- candidates --region gangwon [--limit 30]           사진 있는 곳 우선 목록
+              npm run fetch -- candidates --region jeju --keyword 성산일출봉        이름으로 찾기
+              → data/candidates/<지역>[-<키워드>].csv (id, name, address, 사진 있음 여부)
 ② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳(전남광주는 4곳, 총 34곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
-              → restaurantIds·stayIds가 비어 있으면 그 여행지 좌표 반경 3km 안의 음식점·숙박을 가까운 순 3곳·2곳 골라 restaurants·stays에 upsert하고 id를 채움
+              → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:
+                좌표 검색 3km → 10km로 찾고, 부족하면 같은 시·군·구 목록에서 직선거리로 계산해 채움
+                (제주 숙소처럼 좌표 검색에 잘 안 잡히는 곳이 있어서. 2026-11-29 실제 호출로 확인)
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import

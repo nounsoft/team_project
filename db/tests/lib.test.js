@@ -3,7 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkTarget, dbNameFromUri } from '../scripts/lib/connect.js';
 import { joinList, splitList } from '../scripts/lib/csv.js';
-import { cleanTel, toBase } from '../scripts/lib/tourapi.js';
+import { cleanTel, distanceKm, toBase } from '../scripts/lib/tourapi.js';
+
+test('거리: 서울시청–부산시청 약 325km', () => {
+  const d = distanceKm({ lat: 37.5663, lng: 126.9779 }, { lat: 35.1798, lng: 129.075 });
+  assert.ok(Math.abs(d - 325) < 5, `${d}`);
+  assert.equal(distanceKm({ lat: 33.5, lng: 126.5 }, { lat: 33.5, lng: 126.5 }), 0);
+});
 import {
   parsePlaceRow,
   parseRestaurantRow,
