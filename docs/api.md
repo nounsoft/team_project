@@ -8,6 +8,7 @@
 | 버전 | 날짜 | 바뀐 것 | 승인 |
 | --- | --- | --- | --- |
 | v1 | 2026-11-29 | 첫 작성 | (1일차 확정 시 승인자 기입) |
+| v2 | 2026-11-29 | schema.md v2 반영: Restaurant·Stay에 `image`·`tel`, 여행지 상세에 `tel`, `cost`를 `perPerson`·`stay`로 나눔, `nearby` 50km 이내, 점수 만점 6 | DB 담당(1일차 확정 전) |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: api.md vN"을 적는다.
@@ -49,15 +50,17 @@
   "id": "126508", "name": "여행지 이름", "summary": "한 줄 소개", "region": "gangwon",
   "image": "https://tong.visitkorea.or.kr/...",
   "ages": ["20s", "30s"], "purposes": ["photo", "healing"], "companions": ["friends", "couple"],
-  "score": 5, "visited": false
+  "score": 6, "visited": false
 }
 
 // Restaurant
 { "id": "2788211", "name": "맛집 이름", "menu": "막국수", "priceMin": 9000, "priceMax": 13000,
+  "image": "https://tong.visitkorea.or.kr/...", "tel": "033-000-0000",
   "address": "...", "lat": 37.75, "lng": 128.88, "distanceKm": 1.2 }
 
 // Stay
 { "id": "142785", "name": "숙소 이름", "type": "pension", "priceMin": 80000, "priceMax": 150000,
+  "image": null, "tel": null,
   "address": "...", "lat": 37.76, "lng": 128.90, "distanceKm": 2.4 }
 
 // Review (공개 기록을 후기로 보여줄 때. 이메일·userId는 넣지 않음)
@@ -135,22 +138,26 @@
     "place": {
       "id": "126508", "name": "여행지 이름", "summary": "한 줄 소개", "description": "상세 소개",
       "region": "gangwon", "address": "...", "lat": 37.7519, "lng": 128.8761,
-      "hours": "09:00-18:00", "fee": 0, "image": "https://...",
+      "hours": "09:00-18:00", "tel": "033-000-0000", "fee": 0, "image": "https://...",
       "ages": ["20s"], "purposes": ["photo"], "companions": ["couple"], "priceDate": "2026-12-01"
     },
     "restaurants": [ { "...": "Restaurant" } ],
     "stays": [ { "...": "Stay" } ],
     "nearby": [ { "...": "PlaceSummary + distanceKm" } ],
-    "cost": { "min": 107000, "max": 189000, "missing": [], "priceDate": "2026-12-01" },
+    "cost": {
+      "perPerson": { "min": 27000, "max": 39000 },
+      "stay": { "min": 80000, "max": 150000 },
+      "missing": [], "priceDate": "2026-12-01"
+    },
     "reviews": [ { "...": "Review" } ],
     "visited": false
   }
 }
 ```
 - `restaurants`·`stays`는 `distanceKm` 가까운 순
-- `nearby`는 PlaceSummary에 `distanceKm`가 더해진 형태, `score`는 `0`
+- `nearby`는 PlaceSummary에 `distanceKm`가 더해진 형태, `score`는 `0`. 직선거리 50km 이내 최대 3곳이며, 없으면 `[]`
 - `reviews`는 `isPublic: true`인 기록만, 최신순 최대 20개
-- `cost` 계산 규칙은 `db/schema.md` "3. 계산 규칙"
+- `cost.perPerson`은 1인 비용(입장료 + 식사 3끼), `cost.stay`는 숙소 1박 **객실** 요금(숙소 가격이 없으면 `null`). 계산 규칙은 `db/schema.md` "3. 계산 규칙"
 실패: 404 `NOT_FOUND`
 
 ### GET /api/records/me

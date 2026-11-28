@@ -8,6 +8,7 @@
 | 버전 | 날짜 | 바뀐 것 | 승인 |
 | --- | --- | --- | --- |
 | v1 | 2026-11-29 | 첫 작성 | (1일차 확정 시 승인자 기입) |
+| v2 | 2026-11-29 | 스키마 검토 반영: 맛집·숙소 `image`, 세 컬렉션 `tel` 추가 / 시·도 16개(`gwangju`·`jeonnam` → `jeonnam_gwangju`) / 점수 목적 3·연령대 2·동행 1 / 예상 비용을 1인·숙소로 나눔 / 인접 여행지 50km 이내 / 인덱스 정리 | DB 담당(1일차 확정 전) |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -51,7 +52,7 @@
 | `email` | string | 예 | 소문자로 저장, 고유(unique 인덱스), 최대 100자 |
 | `passwordHash` | string | 예 | bcrypt 해시(cost 10). 어떤 응답에도 넣지 않음(`select: false`) |
 | `nickname` | string | 예 | 2~20자 |
-| `ageGroup` | string | 예 | `ageGroup` 코드 |
+| `ageGroup` | string | 예 | `ageGroup` 코드. 로그인한 사용자의 조건 선택 화면에서 연령대 기본값으로도 쓴다 |
 | `agreedAt` | Date | 예 | 개인정보 수집 동의 시각 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
@@ -69,6 +70,7 @@
 | `address` | string | 예 | |
 | `lat`, `lng` | number | 예 | |
 | `hours` | string \| null | | 예: `"09:00-18:00"`, 모르면 `null` |
+| `tel` | string \| null | | 대표 전화(예: `"033-123-4567"`). TourAPI `tel`, 비어 있으면 `null` |
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
 | `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
@@ -80,7 +82,7 @@
 | `source` | string | 예 | `source` 코드 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
-인덱스: `{ region: 1 }`
+인덱스: 없음(추천은 여행지 34곳을 전부 읽어 계산하므로 필요 없음)
 관계: 여행지 → 맛집·숙소는 **places 쪽 배열에만** 저장한다(맛집·숙소 쪽에 placeId를 두지 않는다).
 
 ### restaurants (맛집)
@@ -90,6 +92,8 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `menu` | string \| null | | 대표 메뉴 |
+| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
 | `priceMin`, `priceMax` | number \| null | | 1인 한 끼 가격(원), `priceMin <= priceMax` |
 | `address` | string | 예 | |
 | `lat`, `lng` | number | 예 | |
@@ -103,7 +107,9 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `type` | string | 예 | `stayType` 코드 |
-| `priceMin`, `priceMax` | number \| null | | 1박 가격(원) |
+| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
+| `priceMin`, `priceMax` | number \| null | | 1박 **객실** 가격(원, 1인 가격 아님) |
 | `address` | string | 예 | |
 | `lat`, `lng` | number | 예 | |
 | `source` | string | 예 | `source` 코드 |
@@ -124,20 +130,20 @@
 | `expenses` | `{ category, amount }[]` | | (시간 남으면) `category`는 `expenseCategory` 코드, `amount`는 0 이상 정수 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
-인덱스: `{ userId: 1, placeId: 1 }`, `{ placeId: 1, isPublic: 1, createdAt: -1 }`
+인덱스: `{ userId: 1, visitedAt: -1 }`(내 기록 최신 방문순, 내가 가본 곳), `{ placeId: 1, isPublic: 1, createdAt: -1 }`(여행지의 공개 후기 최신순)
 "가본 곳" = 그 사용자의 `records`에 `placeId`가 하나라도 있는 여행지.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)
 
 | 이름 | 규칙 |
 | --- | --- |
-| 추천 점수 `score` | 연령대 일치 2점 + 목적 일치 2점 + 동행 일치 1점 (동행을 안 고르면 0점) |
+| 추천 점수 `score` | **목적 일치 3점** + 연령대 일치 2점 + 동행 일치 1점 (만점 6점, 동행을 안 고르면 동행 0점). 목적을 더 무겁게 봐서 "비슷한 여행지"에서 목적이 맞는 곳이 먼저 나온다 |
 | 추천 결과 `items` | 연령대와 목적이 **둘 다** 맞는 곳. 점수 높은 순, 같으면 `name` 가나다순 |
 | 비슷한 여행지 `similar` | `items`가 3곳 미만일 때만: 연령대나 목적 중 **하나만** 맞는 곳, 점수 순 최대 6곳. 3곳 이상이면 빈 배열 |
 | 가본 곳 제외 | 로그인 상태이고 `includeVisited`가 `false`(기본)면 `items`와 `similar` 모두에서 뺀다 |
 | 거리 `distanceKm` | 두 좌표의 하버사인 거리(km), 소수 첫째 자리 반올림 |
-| 인접 여행지 `nearby` | 자기 자신을 뺀 모든 여행지 중 가까운 순 3곳 |
-| 예상 비용 `cost` | 1인 1박 기준. `min` = 입장료 + (맛집 `priceMin` 최솟값 × 3) + (숙소 `priceMin` 최솟값), `max` = 입장료 + (맛집 `priceMax` 최댓값 × 3) + (숙소 `priceMax` 최댓값). 값이 없는 항목은 0으로 계산하고 `missing`에 이름(`"fee"`, `"food"`, `"stay"`)을 넣는다. 교통비 제외 |
+| 인접 여행지 `nearby` | 자기 자신을 뺀 여행지 중 **직선거리 50km 이내**에서 가까운 순 최대 3곳. 없으면 빈 배열(화면은 섹션을 숨김) |
+| 예상 비용 `cost` | **둘로 나눠** 계산한다(숙소 가격은 1인이 아니라 객실 가격이라서). ① `perPerson`(1인): `min` = 입장료 + 맛집 `priceMin` 최솟값 × 3, `max` = 입장료 + 맛집 `priceMax` 최댓값 × 3. ② `stay`(숙소 1박 객실): `min` = 숙소 `priceMin` 최솟값, `max` = 숙소 `priceMax` 최댓값, 숙소 가격이 하나도 없으면 `null`. 입장료가 `null`이면 0으로 계산하고 `missing`에 `"fee"`, 맛집 가격이 없으면 식사를 0으로 계산하고 `"food"`, 숙소 가격이 없으면 `"stay"`를 넣는다. 교통비 제외 |
 
 ## 4. 코드 값
 
@@ -182,13 +188,13 @@
 | `busan` | 부산 | `gangwon` | 강원 |
 | `daegu` | 대구 | `chungbuk` | 충북 |
 | `incheon` | 인천 | `chungnam` | 충남 |
-| `gwangju` | 광주 | `jeonbuk` | 전북 |
-| `daejeon` | 대전 | `jeonnam` | 전남 |
-| `ulsan` | 울산 | `gyeongbuk` | 경북 |
-| `sejong` | 세종 | `gyeongnam` | 경남 |
-| `jeju` | 제주 | | |
+| `daejeon` | 대전 | `jeonbuk` | 전북 |
+| `ulsan` | 울산 | `jeonnam_gwangju` | 전남광주 |
+| `sejong` | 세종 | `gyeongbuk` | 경북 |
+| `jeju` | 제주 | `gyeongnam` | 경남 |
 
-> 1일차 확인 필요: TourAPI의 지역 코드(지역코드·법정동 코드)와 최신 행정구역 통합 여부를 확인해 이 목록을 확정한다. 바뀌면 이 표만 고치고 두 `codes.js`에 반영한다.
+> 16개. 2026-07-01 광주광역시와 전라남도가 **전남광주통합특별시**로 통합되어 `jeonnam_gwangju` 하나로 쓴다. 여행지는 전남광주 4곳, 나머지 15개 시·도는 2곳씩(총 34곳).
+> 1일차 확인: TourAPI 지역 코드가 아직 광주·전남으로 나뉘어 오면 수집 스크립트에서 둘 다 `jeonnam_gwangju`로 바꿔 저장한다.
 
 ### stayType (숙소 유형)
 
@@ -212,9 +218,9 @@ export const AGE_GROUPS = { '10s': '10대', '20s': '20대', '30s': '30대', '40s
 export const PURPOSES = { healing: '힐링', food: '맛집', activity: '액티비티', culture: '문화·역사', photo: '사진·감성' };
 export const COMPANIONS = { solo: '혼자', friends: '친구', couple: '연인', family: '가족' };
 export const REGIONS = {
-  seoul: '서울', busan: '부산', daegu: '대구', incheon: '인천', gwangju: '광주', daejeon: '대전',
-  ulsan: '울산', sejong: '세종', gyeonggi: '경기', gangwon: '강원', chungbuk: '충북', chungnam: '충남',
-  jeonbuk: '전북', jeonnam: '전남', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주',
+  seoul: '서울', busan: '부산', daegu: '대구', incheon: '인천', daejeon: '대전', ulsan: '울산',
+  sejong: '세종', gyeonggi: '경기', gangwon: '강원', chungbuk: '충북', chungnam: '충남', jeonbuk: '전북',
+  jeonnam_gwangju: '전남광주', gyeongbuk: '경북', gyeongnam: '경남', jeju: '제주',
 };
 export const STAY_TYPES = {
   hotel: '호텔', motel: '모텔', pension: '펜션', guesthouse: '게스트하우스', camping: '캠핑', hanok: '한옥', etc: '기타',
@@ -238,6 +244,7 @@ export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, 
   "lat": 37.7519,
   "lng": 128.8761,
   "hours": "09:00-18:00",
+  "tel": "033-000-0000",
   "fee": 0,
   "image": "https://tong.visitkorea.or.kr/...",
   "ages": ["20s", "30s"],
