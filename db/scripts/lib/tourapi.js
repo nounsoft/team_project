@@ -26,7 +26,8 @@ export function distanceKm(a, b) {
 }
 export const CONTENT_TYPE = { place: 12, stay: 32, restaurant: 39 };
 
-// 우리 지역 코드 → TourAPI 법정동 시·도 코드. 전남광주는 통합 전 코드(광주 29, 전남 46)를 둘 다 조회한다
+// 우리 지역 코드 → TourAPI 법정동 시·도 코드(lDongRegnCd). 2026-11-29 실제 데이터로 확인:
+// 세종은 시·군·구가 없어 5자리(36110), 전남광주는 통합 후 새 코드(12)
 export const REGION_LDONG = {
   seoul: ['11'],
   busan: ['26'],
@@ -34,13 +35,13 @@ export const REGION_LDONG = {
   incheon: ['28'],
   daejeon: ['30'],
   ulsan: ['31'],
-  sejong: ['36'],
+  sejong: ['36110'],
   gyeonggi: ['41'],
   gangwon: ['51'],
   chungbuk: ['43'],
   chungnam: ['44'],
   jeonbuk: ['52'],
-  jeonnam_gwangju: ['29', '46'],
+  jeonnam_gwangju: ['12'],
   gyeongbuk: ['47'],
   gyeongnam: ['48'],
   jeju: ['50'],
