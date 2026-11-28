@@ -186,7 +186,7 @@ export class ApiError extends Error { constructor(status, code, message) { super
 | `POST /api/auth/login` | validate | 이메일로 찾기(`+passwordHash`) → `bcryptjs.compare` → `{ token, user }` |
 | `GET /api/auth/me` | requireAuth | `{ user }`. 사용자가 지워졌으면 401 |
 | `GET /api/places/recommend` | optionalAuth, validate | 모든 places를 읽어(34곳 내외라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records `placeId` 목록으로 `visited` 표시·제외 |
-| `GET /api/places/:id` | optionalAuth | place 없으면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 거리 계산·정렬, 다른 places로 `nearby` 3곳, `estimateCost`, 공개 records 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
+| `GET /api/places/:id` | optionalAuth | place 없으면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 거리 계산·정렬, 다른 places 중 직선거리 50km 이내 가까운 순 최대 3곳으로 `nearby`(없으면 `[]`), `estimateCost`, 공개 records 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
 | `GET /api/records/me` | requireAuth | 내 records를 `visitedAt` 내림차순, 각 기록에 `place: { id, name, region, image }` |
 | `POST /api/records` | requireAuth, validate | placeId가 places에 없으면 404. `userId = req.user.id`로 생성 → 201 |
 | `PUT /api/records/:id` | requireAuth, validate | 기록 없으면 404, `record.userId`가 내가 아니면 403 `FORBIDDEN`. `placeId`·`userId`는 바꾸지 않고, 보낸 필드만 반영 |
@@ -229,7 +229,7 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 
 ```js
 // utils/score.js
-export function scorePlace(place, { age, purpose, companion }) // → 숫자 (2+2+1)
+export function scorePlace(place, { age, purpose, companion }) // → 숫자 (목적 3 + 연령대 2 + 동행 1, 만점 6)
 export function recommend(places, { age, purpose, companion }, visitedIds = new Set(), includeVisited = false)
 // → { items, similar }  각 원소는 { place, score }. items: 연령대·목적 둘 다 일치, similar: items < 3일 때 하나만 일치 최대 6곳
 //   정렬: 점수 내림차순, 같으면 name 가나다순(localeCompare 'ko'). 가본 곳 제외 규칙 적용
@@ -239,7 +239,7 @@ export function haversineKm(a, b) // a, b = { lat, lng } → 소수 첫째 자�
 
 // utils/cost.js
 export function estimateCost(place, restaurants, stays)
-// → { min, max, missing, priceDate }  min/max 규칙은 schema.md. missing은 "fee" | "food" | "stay"의 배열
+// → { perPerson: { min, max }, stay: { min, max } | null, missing, priceDate }  규칙은 schema.md. missing은 "fee" | "food" | "stay"의 배열
 
 // utils/date.js
 export const todayKst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); // "YYYY-MM-DD"
@@ -250,10 +250,11 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 ## 10. 테스트 (`tests/`, Vitest)
 
 최소한 아래를 확인한다(기대값의 원본은 `db/schema.md` "3. 계산 규칙". 규칙이 바뀌면 테스트 값도 같은 PR에서 고친다):
-- `scorePlace`: 셋 다 일치 5점, 동행 없음 4점, 아무것도 안 맞음 0점
+- `scorePlace`: 셋 다 일치 6점, 동행 없이 목적·연령대 일치 5점, 목적만 3점, 연령대만 2점, 아무것도 안 맞음 0점
 - `recommend`: items가 2곳이면 similar가 채워짐, 3곳이면 similar `[]`, 가본 곳 제외·포함, 동점 이름순
 - `haversineKm`: 서울시청(37.5663, 126.9779)–부산시청(35.1798, 129.0750) 약 325km(±5)
-- `estimateCost`: 정상, 숙소 가격 없음 → `missing: ["stay"]`, 입장료 `null` → `missing`에 `"fee"`
+- `estimateCost`: 정상(`perPerson`·`stay` 모두 값), 숙소 가격 없음 → `stay: null`·`missing: ["stay"]`, 입장료 `null` → 0으로 계산·`missing`에 `"fee"`, 맛집 가격 없음 → 식사 0·`"food"`
+- 인접 여행지: 50km 넘는 곳은 빠지고, 50km 안이 없으면 `[]`
 - `validate`: 별점 0·6·3.5 거부, `email: { "$gt": "" }` 거부, 미래 날짜 거부, 남의 Cloudinary 주소 거부
 
 ## 11. 하지 않는 것

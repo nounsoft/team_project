@@ -99,7 +99,7 @@ frontend/
 | 주소 | 페이지 | 로그인 | 비고 |
 | --- | --- | --- | --- |
 | `/` | HomePage | - | "추천 받기" → `/conditions` |
-| `/conditions` | ConditionPage | - | 연령대·목적 필수, 동행 선택. 제출 → `/results?age=20s&purpose=photo&companion=couple` |
+| `/conditions` | ConditionPage | - | 연령대·목적 필수, 동행 선택. 로그인했으면 `user.ageGroup`을 연령대 기본값으로 미리 선택. 제출 → `/results?age=20s&purpose=photo&companion=couple` |
 | `/results` | ResultPage | - | 쿼리 `age`, `purpose`, `companion`, `includeVisited`를 그대로 `getRecommendations`에 넘김. 필수 값이 없으면 `/conditions`로 |
 | `/places/:id` | PlaceDetailPage | - | `getPlace(id)` |
 | `/places/:id/record` | RecordFormPage (새 기록) | 필요 | 저장 후 `/places/:id` |
@@ -157,6 +157,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 **썸네일 `thumbUrl(url, width = 400)`**: 주소에 `/image/upload/`가 있으면(Cloudinary) 그 뒤에 `w_<width>,c_fill,q_auto,f_auto/`를 넣는다. 아니면(TourAPI 사진) 그대로 돌려준다. `null`이면 기본 이미지를 보여준다.
 
 **지도 링크 (`utils/links.js`)**: 이름 앞에 지역 한글명을 붙여 검색한다.
+- `telUrl(tel)` → `tel:` + 숫자와 하이픈만 남긴 번호. `tel`이 `null`이면 전화 버튼을 숨긴다
 - `naverMapUrl(name, region)` → `https://map.naver.com/p/search/` + `encodeURIComponent(REGIONS[region] + ' ' + name)`
 - `kakaoMapUrl(name, region)` → `https://map.kakao.com/?q=` + 같은 검색어
 - 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다.
@@ -164,7 +165,9 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 **표시**
 - 코드 값은 `constants/codes.js`로 한글로 바꿔 보여준다. 화면에 영문 코드가 보이면 버그다.
 - 금액: `formatWon(n)` → `"12,000원"`, `null`이면 `"정보 없음"`
-- 예상 비용: `"1인 1박 약 10.7만~18.9만 원 (교통비 제외, 2026-12-01 기준)"`. `cost.missing`이 있으면 "숙소 가격 정보 없음 항목은 제외" 같은 안내를 붙인다.
+- 예상 비용은 두 줄로 나눠 보여준다: `"1인 약 2.7만~3.9만 원 (입장료 + 식사 3끼)"`, `"숙소 1박 8만~15만 원 (객실 요금)"`, 그 아래 `"교통비 제외 · 2026-12-01 기준"`. `cost.stay`가 `null`이면 숙소 줄 대신 "숙소 가격 정보 없음". `cost.missing`에 `fee`·`food`가 있으면 "입장료(또는 식사) 가격 정보가 없어 제외" 안내를 붙인다.
+- 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`).
+- 인접 여행지: `nearby`가 `[]`이면 섹션을 통째로 숨긴다.
 - 후기 글은 `{text}`로만 출력한다. `dangerouslySetInnerHTML` 금지.
 - 날짜: `visitedAt`은 이미 `"YYYY-MM-DD"`이므로 그대로 보여주거나 `formatDate`로 `"2026.11.20"`.
 

@@ -99,7 +99,8 @@ db/
 
 - 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
 - 콘텐츠 유형: 관광지 `12`, 숙박 `32`, 음식점 `39` (문서로 확인)
-- 필드 변환: `contentid` → `_id`(문자열), `title` → `name`, `addr1` → `address`, `mapy` → `lat`(숫자), `mapx` → `lng`(숫자), `firstimage` → `image`(없으면 `null`), 상세의 `overview` → `description`(HTML 태그 제거)
+- 필드 변환: `contentid` → `_id`(문자열), `title` → `name`, `addr1` → `address`, `mapy` → `lat`(숫자), `mapx` → `lng`(숫자), `firstimage` → `image`(없으면 `null`. 여행지·맛집·숙소 모두), `tel` → `tel`(빈 문자열이면 `null`), 상세의 `overview` → `description`(HTML 태그 제거)
+- 지역: TourAPI 지역 코드가 광주·전남으로 나뉘어 오면 둘 다 `jeonnam_gwangju`로 저장한다(2026-07 통합, `schema.md` 4절)
 - 하루 호출 한도가 있다. 같은 요청은 `data/cache/`에 저장한 응답을 다시 쓴다(`--refresh`일 때만 새로 호출). 호출 사이에 0.2초 쉰다.
 - 키가 없거나 승인 전이면 "TOURAPI_KEY가 없습니다. 스프레드시트 수작업 입력으로 진행하세요"를 출력하고 끝낸다.
 
@@ -108,7 +109,7 @@ db/
 ```text
 ① 후보 수집   node scripts/fetchTourApi.js candidates --region gangwon
               → data/candidates/gangwon.csv (id, name, address, image 있음 여부)
-② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
+② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳(전남광주는 4곳, 총 34곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
 ③ 상세 채우기  node scripts/fetchTourApi.js details --dry-run   (확인 후 --dry-run 빼고 실행)
               → places.csv의 각 id에 대해 상세(소개·주소·좌표·사진)를 받아 places에 upsert
               → restaurantIds·stayIds가 비어 있으면 그 여행지 좌표 반경 3km 안의 음식점·숙박을 가까운 순 3곳·2곳 골라 restaurants·stays에 upsert하고 id를 채움
@@ -133,7 +134,7 @@ db/
 | `restaurants.csv` | `id`, `name`, `menu`, `priceMin`, `priceMax` |
 | `stays.csv` | `id`, `name`, `type`, `priceMin`, `priceMax` |
 
-직접 입력하는 곳(TourAPI에 없음)은 `id`를 `manual-<지역코드>-<두 자리 번호>`로 정하고, `address`·`lat`·`lng` 열을 추가로 채운다(그 행만).
+직접 입력하는 곳(TourAPI에 없음)은 `id`를 `manual-<지역코드>-<두 자리 번호>`로 정하고, `address`·`lat`·`lng` 열을 추가로 채운다(그 행만. 있으면 `tel`·`image`도).
 
 `importCsv.js` 규칙:
 1. 모든 행을 `scripts/lib/validate.js`로 먼저 검사한다. **한 행이라도 틀리면 아무것도 쓰지 않고** 틀린 줄 번호와 이유를 전부 출력한다(예: `places.csv 7행: purposes에 "사진" → 코드가 아님`).
