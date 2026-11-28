@@ -136,6 +136,8 @@ export async function connectDB() {
 
 ## 5. 모델과 응답 변환
 
+`db/schema.md`가 바뀌면(맨 위 "문서 버전" 확인) 그 문서의 "이 문서를 바꿀 때 함께 확인할 곳" 표에서 `backend/`에 해당하는 줄을 모두 반영한다. 모델은 스키마 문서와 **같은 날** 고친다.
+
 **모델:** `db/schema.md` "2. 컬렉션" 표를 그대로 옮긴다.
 - 모든 스키마에 `{ collection: '<schema.md의 이름>', timestamps: true }`를 **명시**한다(Mongoose 자동 복수형에 맡기지 않음).
 - `places`·`restaurants`·`stays`는 `_id: { type: String }`. `users`·`records`는 기본 ObjectId.
@@ -204,6 +206,8 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 
 서버가 마지막 방어선이다. 화면이 검사했더라도 다시 검사한다. 틀리면 `ApiError(400, 'VALIDATION_ERROR', '<무엇이 틀렸는지 한국어>')`.
 
+아래 숫자의 원본은 `db/schema.md`(필드 규칙)와 `docs/api.md`(요청 검증)다. 두 문서의 "문서 버전"이 올라가면 이 표의 숫자가 원본과 같은지 먼저 확인하고, 다르면 원본을 따른다.
+
 | 대상 | 규칙 |
 | --- | --- |
 | 모든 문자열 입력 | `typeof value === 'string'`인지 먼저 확인(객체·배열이면 거부) |
@@ -245,7 +249,7 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 
 ## 10. 테스트 (`tests/`, Vitest)
 
-최소한 아래를 확인한다:
+최소한 아래를 확인한다(기대값의 원본은 `db/schema.md` "3. 계산 규칙". 규칙이 바뀌면 테스트 값도 같은 PR에서 고친다):
 - `scorePlace`: 셋 다 일치 5점, 동행 없음 4점, 아무것도 안 맞음 0점
 - `recommend`: items가 2곳이면 similar가 채워짐, 3곳이면 similar `[]`, 가본 곳 제외·포함, 동점 이름순
 - `haversineKm`: 서울시청(37.5663, 126.9779)–부산시청(35.1798, 129.0750) 약 325km(±5)

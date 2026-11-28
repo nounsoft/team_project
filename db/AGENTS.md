@@ -11,7 +11,7 @@
 ## 1. 맡은 일
 
 - Atlas 관리: 데이터베이스 `travel_dev`·`travel_prod`, 팀원별 DB 계정, Network Access
-- `schema.md` 관리(계약 문서. 바꿀 때는 최상위 `AGENTS.md` "계약 변경" 절차)
+- `schema.md` 관리(계약 문서. 바꿀 때는 최상위 `AGENTS.md` "계약 변경" 절차 + `schema.md` 맨 위 "이 문서를 바꿀 때 함께 확인할 곳" 표의 해당 줄을 같은 PR에서 모두 반영)
 - 데이터 수집·정리: TourAPI·지자체 데이터 → `places`, `restaurants`, `stays`
 - 태그·가격 입력(공유 스프레드시트) → CSV → DB
 - 데이터 검수, 시연 계정·데이터 준비
