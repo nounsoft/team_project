@@ -72,7 +72,7 @@ db/
 │   ├── places.csv
 │   ├── restaurants.csv
 │   ├── stays.csv
-│   ├── candidates/          지역별 여행지 후보 CSV (커밋함)
+│   ├── candidates/          지역별 여행지 후보 CSV, 추천안(recommended.csv 기본 34곳, recommended-extra.csv 확장 98곳) (커밋함)
 │   └── cache/               TourAPI 원본 응답 저장 (커밋하지 않음, .gitignore)
 └── scripts/
     ├── lib/
@@ -112,7 +112,9 @@ db/
 ① 후보 수집   npm run fetch -- candidates --region gangwon [--limit 30]           사진 있는 곳 우선 목록
               npm run fetch -- candidates --region jeju --keyword 성산일출봉        이름으로 찾기
               → data/candidates/<지역>[-<키워드>].csv (id, name, address, 사진 있음 여부)
-② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳(전남광주는 4곳, 총 34곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
+② 사람이 고름  공유 스프레드시트 "places" 탭에 기본 34곳(시·도별 2곳, 전남광주 4곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
+              4~5일차에 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
+              details는 여행지 1곳에 TourAPI를 약 5번 호출한다. 하루 호출 한도(개발 계정)를 넘지 않게 나눠 돌린다(cache 덕분에 다시 돌리면 새 곳만 호출)
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
@@ -185,6 +187,6 @@ db/
 | --- | --- |
 | 1 | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스프레드시트(탭 3개, 드롭다운) 생성 |
 | 2 | `connect.js`·`tourapi.js`·`fetchTourApi.js candidates`, `travel_dev`에 여행지 5곳 이상(태그 포함) |
-| 3 | 여행지 34곳·맛집·숙소 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
-| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js` |
+| 3 | 기본 여행지 34곳·맛집·숙소(가격 포함) 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
+| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
 | 6 | 데이터 검수, `travel_prod`에 실제 데이터 + 시연 데이터, 시연 영상 |

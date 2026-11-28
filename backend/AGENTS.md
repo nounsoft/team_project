@@ -185,7 +185,7 @@ export class ApiError extends Error { constructor(status, code, message) { super
 | `POST /api/auth/signup` | validate | 7절 검증 → User 생성 → `{ token, user }` 201 |
 | `POST /api/auth/login` | validate | 이메일로 찾기(`+passwordHash`) → `bcryptjs.compare` → `{ token, user }` |
 | `GET /api/auth/me` | requireAuth | `{ user }`. 사용자가 지워졌으면 401 |
-| `GET /api/places/recommend` | optionalAuth, validate | 모든 places를 읽어(34곳 내외라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records `placeId` 목록으로 `visited` 표시·제외 |
+| `GET /api/places/recommend` | optionalAuth, validate | 모든 places를 읽어(최대 132곳 정도라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records `placeId` 목록으로 `visited` 표시·제외 |
 | `GET /api/places/:id` | optionalAuth | place 없으면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 거리 계산·정렬, 다른 places 중 직선거리 50km 이내 가까운 순 최대 3곳으로 `nearby`(없으면 `[]`), `estimateCost`, 공개 records 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
 | `GET /api/records/me` | requireAuth | 내 records를 `visitedAt` 내림차순, 각 기록에 `place: { id, name, region, image }` |
 | `POST /api/records` | requireAuth, validate | placeId가 places에 없으면 404. `userId = req.user.id`로 생성 → 201 |
