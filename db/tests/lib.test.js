@@ -1,0 +1,132 @@
+// db/scripts/lib 검사. 실행: db 폴더에서 npm test (Node 기본 테스트, DB·TourAPI 접속 없음)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { checkTarget, dbNameFromUri } from '../scripts/lib/connect.js';
+import { joinList, splitList } from '../scripts/lib/csv.js';
+import { cleanTel, toBase } from '../scripts/lib/tourapi.js';
+import {
+  parsePlaceRow,
+  parseRestaurantRow,
+  parseRows,
+  parseStayRow,
+} from '../scripts/lib/validate.js';
+
+const place = {
+  id: '126508',
+  name: '경포해변',
+  region: 'gangwon',
+  summary: '바다와 호수를 함께 걷는 강릉 대표 해변',
+  ages: '20s|30s',
+  purposes: 'photo|healing',
+  companions: 'friends|couple',
+  fee: '0',
+  hours: '',
+  priceDate: '2026-12-01',
+  restaurantIds: '',
+  stayIds: '',
+};
+
+test('splitList·joinList: | 구분, 공백·빈 값 제거', () => {
+  assert.deepEqual(splitList(' 20s | 30s ||'), ['20s', '30s']);
+  assert.deepEqual(splitList(''), []);
+  assert.equal(joinList(['a', 'b']), 'a|b');
+});
+
+test('여행지: 올바른 행은 오류 없이 문서로 바뀜', () => {
+  const { doc, errors } = parsePlaceRow(place);
+  assert.deepEqual(errors, []);
+  assert.equal(doc.fee, 0);
+  assert.equal(doc.hours, null);
+  assert.deepEqual(doc.ages, ['20s', '30s']);
+  assert.ok(!('restaurantIds' in doc), '빈 목록 칸은 바꾸지 않음');
+});
+
+test('여행지: 코드가 아닌 값·가격 형식·날짜·한 줄 소개 길이를 잡아냄', () => {
+  const { errors } = parsePlaceRow({
+    ...place,
+    region: 'gwangju',
+    purposes: '사진',
+    fee: '3,000원',
+    priceDate: '2026-02-30',
+    summary: '가'.repeat(61),
+  });
+  assert.equal(errors.length, 5);
+});
+
+test('여행지: 태그가 비면 오류', () => {
+  const { errors } = parsePlaceRow({ ...place, companions: '' });
+  assert.ok(errors.some((e) => e.startsWith('companions')));
+});
+
+test('직접 입력 여행지: 주소·좌표·소개 필수, id와 지역이 맞아야 함', () => {
+  const ok = parsePlaceRow({
+    ...place,
+    id: 'manual-gangwon-01',
+    address: '강원특별자치도 강릉시',
+    lat: '37.80',
+    lng: '128.90',
+    description: '상세 소개',
+  });
+  assert.deepEqual(ok.errors, []);
+  assert.equal(ok.doc.source, 'manual');
+  const bad = parsePlaceRow({ ...place, id: 'manual-jeju-01', lat: '12', lng: '' });
+  assert.ok(bad.errors.some((e) => e.startsWith('id: 직접 입력')));
+  assert.ok(bad.errors.some((e) => e.startsWith('lat')));
+  assert.ok(bad.errors.some((e) => e.startsWith('address')));
+});
+
+test('맛집·숙소: 최저가가 최고가보다 크면 오류, 숙소 유형 코드 검사', () => {
+  assert.equal(
+    parseRestaurantRow({ id: '1', name: '식당', priceMin: '15000', priceMax: '9000' }).errors
+      .length,
+    1,
+  );
+  assert.deepEqual(
+    parseRestaurantRow({ id: '1', name: '식당', menu: '', priceMin: '', priceMax: '' }).errors,
+    [],
+  );
+  assert.equal(
+    parseStayRow({ id: '2', name: '숙소', type: 'villa', priceMin: '', priceMax: '' }).errors
+      .length,
+    1,
+  );
+});
+
+test('파일 검사: 줄 번호와 중복 id', () => {
+  const { errors } = parseRows([place, place], parsePlaceRow, 'places.csv');
+  assert.deepEqual(errors, ['places.csv 3행: id "126508"가 중복됨']);
+});
+
+test('접속 안전장치: DB 이름 읽기, 시연 DB는 --prod 없이 거부', () => {
+  assert.equal(
+    dbNameFromUri('mongodb+srv://u:p%40w@host.mongodb.net/travel_dev?retryWrites=true'),
+    'travel_dev',
+  );
+  assert.throws(() => checkTarget('travel_prod', false), /--prod/);
+  assert.doesNotThrow(() => checkTarget('travel_prod', true));
+  assert.throws(() => checkTarget('', false), /데이터베이스 이름/);
+});
+
+test('TourAPI 항목 변환: 좌표·사진·전화', () => {
+  const b = toBase({
+    contentid: 126508,
+    title: '경포해변',
+    addr1: '강원특별자치도 강릉시',
+    addr2: '',
+    mapx: '128.9',
+    mapy: '37.8',
+    firstimage: '',
+    tel: '033-640-4531<br>033-1',
+  });
+  assert.deepEqual(b, {
+    _id: '126508',
+    name: '경포해변',
+    address: '강원특별자치도 강릉시',
+    lat: 37.8,
+    lng: 128.9,
+    image: null,
+    tel: '033-640-4531',
+    source: 'tourapi',
+  });
+  assert.equal(cleanTel(''), null);
+});

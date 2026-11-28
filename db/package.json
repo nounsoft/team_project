@@ -1,0 +1,20 @@
+{
+  "name": "team_project-db",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "fetch": "node --env-file=.env scripts/fetchTourApi.js",
+    "import": "node --env-file=.env scripts/importCsv.js",
+    "seed": "node --env-file=.env scripts/seedDemo.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "bcryptjs": "3.0.3",
+    "csv-parse": "7.0.3",
+    "csv-stringify": "6.9.0",
+    "mongodb": "7.9.1"
+  }
+}
