@@ -30,6 +30,8 @@
 | `CLAUDE.md` (최상위·폴더별) | Claude Code용. 위 파일들을 자동으로 불러오는 한 줄짜리 연결 파일 | 직접 읽을 필요 없음 |
 | `.github/copilot-instructions.md` | GitHub Copilot용 연결 파일 | 직접 읽을 필요 없음 |
 | `.github/pull_request_template.md` | PR을 열면 자동으로 뜨는 확인 목록 | PR 올리는 사람 |
+| `.github/workflows/checks.yml` | GitHub Actions 자동 검사(PR·`main` push마다): lint, Prettier, `check:versions`, 그리고 파일이 생기면 `check:codes`·백엔드 테스트·화면 빌드 | 직접 읽을 필요 없음. 실패하면 PR의 "Details"에서 원인 확인 |
+| `README.md` | 저장소 첫 화면: 소개, 처음 한 번 할 일, 문서 안내, 작업 요약, 주소 | 모두(처음 한 번) |
 | `.nvmrc`, `.gitattributes`, 폴더별 `.npmrc` | Node 버전, 줄바꿈(LF), 정확한 버전 설치 고정 | 직접 읽을 필요 없음 |
 | `scripts/check-codes.mjs` | `npm run check:codes`: `codes.js` 세 복사본 검사 | 계약 변경 PR 올리는 사람 |
 | `scripts/check-versions.mjs` | `npm run check:versions`: 폴더별 `package.json`·lock 파일이 버전표와 같은지 검사 | 패키지를 추가·변경한 PR 올리는 사람 |
@@ -235,6 +237,8 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 - 남의 기록을 고치거나 지울 수 없게 서버에서 작성자를 확인한다.
 
 ## 8. "다 됐다"의 기준
+
+PR을 올리면 GitHub Actions(`.github/workflows/checks.yml`)가 아래 1~4번과 백엔드 테스트·화면 빌드를 자동으로 다시 돌린다. 실패하면 합칠 수 없으니, 올리기 전에 내 컴퓨터에서 먼저 돌려 본다.
 
 PR을 올리기 전에:
 
