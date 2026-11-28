@@ -90,7 +90,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 
 ### 공용 자원 사용 규칙
 
-- **DB:** 각자 자기 Atlas 계정(`dev_fe`, `dev_be`, `dev_db`)으로 `travel_dev`에만 접속한다. `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
+- **DB:** DB에 직접 접속하는 사람은 백엔드 담당(`dev_be`)과 DB 담당(`dev_db`)뿐이고, 둘 다 `travel_dev`에만 접속한다. 프론트 담당은 DB에 접속하지 않는다(1~3일차 가짜 응답, 4일차부터 개발 서버 `travel-api-dev`). `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
 - **데이터 쓰기 권한:** `places`·`restaurants`·`stays`는 **DB 담당의 스크립트만** 쓴다(백엔드는 읽기만). `users`·`records`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정만 예외).
 - **패키지:** 폴더마다 `package.json`과 `package-lock.json`이 따로 있다. 자기 폴더에서만 `npm install` 한다. 남의 폴더의 lock 파일을 커밋하지 않는다.
 - **패키지 추가:** 각 폴더 `AGENTS.md`에 적힌 패키지 외에 새로 추가하면 PR 설명에 이유를 적는다.
