@@ -102,7 +102,7 @@ db/
 - 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
 - 콘텐츠 유형: 관광지 `12`, 숙박 `32`, 음식점 `39` (문서로 확인)
 - 필드 변환: `contentid` → `_id`(문자열), `title` → `name`, `addr1` → `address`, `mapy` → `lat`(숫자), `mapx` → `lng`(숫자), `firstimage` → `image`(없으면 `null`. 여행지·맛집·숙소 모두), `tel` → `tel`(빈 문자열이면 `null`), 상세의 `overview` → `description`(HTML 태그 제거)
-- 지역: `REGION_LDONG`에서 `jeonnam_gwangju`는 통합 전 코드 광주 `29`·전남 `46`을 둘 다 조회한다(2026-07 통합, `schema.md` 4절). 저장되는 `region`은 항상 `places.csv`의 값
+- 지역: `REGION_LDONG`의 TourAPI 시·도 코드는 실제 데이터로 확인함. 세종은 `36110`(5자리), 전남광주는 통합 후 새 코드 `12`(주소도 "전남광주통합특별시"). 저장되는 `region`은 항상 `places.csv`의 값
 - 하루 호출 한도가 있다. 같은 요청은 `data/cache/`에 저장한 응답을 다시 쓴다(`--refresh`일 때만 새로 호출). 호출 사이에 0.2초 쉰다.
 - 키가 없거나 승인 전이면 "TOURAPI_KEY가 없습니다. 스프레드시트 수작업 입력으로 진행하세요"를 출력하고 끝낸다.
 
