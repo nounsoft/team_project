@@ -58,7 +58,7 @@
 `package.json`에 `"engines": { "node": "24.x" }`. 같은 폴더에 `.npmrc`(`save-exact=true`, `engine-strict=true`). 패키지를 설치하거나 바꾼 뒤에는 최상위에서 `npm run check:versions`.
 **Mongoose를 쓰지 않는다**, `backend/`의 파일을 import 하지 않는다. 두 폴더가 서로 얽히지 않게 하기 위해서다. 서버 호출은 Node 기본 `fetch`.
 
-`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
+`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`), `test`(`node --test`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
 
 ## 4. 폴더와 파일
 
@@ -81,6 +81,7 @@ db/
     │   ├── tourapi.js       TourAPI 호출 + cache 저장 (6절)
     │   ├── csv.js           readCsv, writeCsv, splitList("a|b" → ["a","b"]), joinList
     │   └── validate.js      문서 하나를 schema.md 규칙으로 검사, 틀린 줄 번호와 이유를 모아 반환
+    ├── (tests/lib.test.js)  위 검사·변환·안전장치 테스트 (db/tests/)
     ├── fetchTourApi.js      후보 수집, 상세·주변 맛집·숙소 채우기 (7절)
     ├── importCsv.js         태그·가격 CSV → DB (8절)
     └── seedDemo.js          시연 계정·기록·후기 (9절)
@@ -95,27 +96,29 @@ db/
 
 ## 6. TourAPI 호출 (`scripts/lib/tourapi.js`)
 
-> 1일차 확인: 공공데이터포털의 TourAPI 문서에서 **서비스 이름·버전**(예: KorService1/KorService2), 오퍼레이션 이름, 파라미터, 지역 코드를 확인하고 이 절의 이름을 실제 문서에 맞춘다. 아래는 일반적인 형태다.
+> 1일차 확인: 공공데이터포털의 TourAPI 문서에서 **서비스 이름·버전**, 오퍼레이션 이름, 파라미터, 지역 코드를 확인한다. 지금 코드는 `KorService2`(`areaBasedList2`, `detailCommon2`, `locationBasedList2`)와 법정동 시·도 코드(`lDongRegnCd`) 기준이다. 다르면 `scripts/lib/tourapi.js` 맨 위 상수(`BASE_URL`, `OPERATION`, `CONTENT_TYPE`, `REGION_LDONG`)만 고친다.
 
 - 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
 - 콘텐츠 유형: 관광지 `12`, 숙박 `32`, 음식점 `39` (문서로 확인)
 - 필드 변환: `contentid` → `_id`(문자열), `title` → `name`, `addr1` → `address`, `mapy` → `lat`(숫자), `mapx` → `lng`(숫자), `firstimage` → `image`(없으면 `null`. 여행지·맛집·숙소 모두), `tel` → `tel`(빈 문자열이면 `null`), 상세의 `overview` → `description`(HTML 태그 제거)
-- 지역: TourAPI 지역 코드가 광주·전남으로 나뉘어 오면 둘 다 `jeonnam_gwangju`로 저장한다(2026-07 통합, `schema.md` 4절)
+- 지역: `REGION_LDONG`에서 `jeonnam_gwangju`는 통합 전 코드 광주 `29`·전남 `46`을 둘 다 조회한다(2026-07 통합, `schema.md` 4절). 저장되는 `region`은 항상 `places.csv`의 값
 - 하루 호출 한도가 있다. 같은 요청은 `data/cache/`에 저장한 응답을 다시 쓴다(`--refresh`일 때만 새로 호출). 호출 사이에 0.2초 쉰다.
 - 키가 없거나 승인 전이면 "TOURAPI_KEY가 없습니다. 스프레드시트 수작업 입력으로 진행하세요"를 출력하고 끝낸다.
 
 ## 7. 수집 순서 (`fetchTourApi.js`)
 
 ```text
-① 후보 수집   node scripts/fetchTourApi.js candidates --region gangwon
+① 후보 수집   npm run fetch -- candidates --region gangwon [--limit 30]
               → data/candidates/gangwon.csv (id, name, address, image 있음 여부)
 ② 사람이 고름  공유 스프레드시트 "places" 탭에 시·도별 2곳(전남광주는 4곳, 총 34곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
-③ 상세 채우기  node scripts/fetchTourApi.js details --dry-run   (확인 후 --dry-run 빼고 실행)
-              → places.csv의 각 id에 대해 상세(소개·주소·좌표·사진)를 받아 places에 upsert
+③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
+              → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
+                CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
               → restaurantIds·stayIds가 비어 있으면 그 여행지 좌표 반경 3km 안의 음식점·숙박을 가까운 순 3곳·2곳 골라 restaurants·stays에 upsert하고 id를 채움
-              → 고른 맛집·숙소를 data/restaurants.csv, data/stays.csv에 추가(가격 입력용)
+              → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
-⑤ 반영        node scripts/importCsv.js --dry-run → node scripts/importCsv.js
+⑤ 반영        npm run import -- --dry-run → npm run import
+⑥ 시연 데이터  npm run seed -- --dry-run → npm run seed   (시연 DB는 MONGODB_URI를 seed_prod 주소로 바꾸고 --prod)
 ```
 
 `region`은 TourAPI 주소로 추정하지 말고 `places.csv`의 `region` 칸(사람이 입력한 코드)을 쓴다.
@@ -124,7 +127,7 @@ db/
 
 - Google 스프레드시트 → 파일 → 다운로드 → CSV. 인코딩 UTF-8, 첫 줄은 열 이름
 - 여러 값은 `|`로 구분: `20s|30s` (쉼표 금지)
-- 빈 칸 = `null`. 금액은 숫자만(`12000`, 쉼표·"원" 금지)
+- 빈 칸 = `null`. 단, 목록 칸(`restaurantIds`·`stayIds`)이 비면 **DB 값을 바꾸지 않는다**(③에서 자동으로 고른 id를 지우지 않기 위해). 금액은 숫자만(`12000`, 쉼표·"원" 금지)
 - 코드 값만 쓴다(`photo`, `gangwon`). 스프레드시트에 드롭다운(데이터 확인)을 걸어 오타를 막는다
 - 개인정보·키를 넣지 않는다(이 파일들은 GitHub에 올라간다)
 
@@ -134,13 +137,16 @@ db/
 | `restaurants.csv` | `id`, `name`, `menu`, `priceMin`, `priceMax` |
 | `stays.csv` | `id`, `name`, `type`, `priceMin`, `priceMax` |
 
-직접 입력하는 곳(TourAPI에 없음)은 `id`를 `manual-<지역코드>-<두 자리 번호>`로 정하고, `address`·`lat`·`lng` 열을 추가로 채운다(그 행만. 있으면 `tel`·`image`도).
+직접 입력하는 곳(TourAPI에 없음)은 `id`를 `manual-<지역코드>-<두 자리 번호>`로 정하고, 표의 열 뒤에 `address`·`lat`·`lng`(여행지는 `description`도) 열을 추가로 채운다(그 행만. 있으면 `tel`·`image`도). 견본 파일은 `data/places.csv`·`restaurants.csv`·`stays.csv`(머리글만).
 
 `importCsv.js` 규칙:
 1. 모든 행을 `scripts/lib/validate.js`로 먼저 검사한다. **한 행이라도 틀리면 아무것도 쓰지 않고** 틀린 줄 번호와 이유를 전부 출력한다(예: `places.csv 7행: purposes에 "사진" → 코드가 아님`).
 2. `restaurantIds`·`stayIds`에 적힌 id가 DB나 CSV에 없으면 오류.
 3. `priceMin > priceMax`면 오류.
-4. 통과하면 해당 필드만 `$set`(upsert), `updatedAt` 갱신, 새 문서는 `createdAt`도.
+4. TourAPI id인데 DB에 아직 없으면 오류(③을 먼저). manual-* 는 새로 만든다.
+5. 통과하면 해당 필드만 `$set`(upsert), `updatedAt` 갱신, 새 문서는 `createdAt`도. 맛집·숙소를 먼저 넣고 여행지를 넣는다. 같은 CSV로 다시 실행해도 데이터가 늘지 않는다.
+
+검사 로직 테스트: `db` 폴더에서 `npm test`(`tests/lib.test.js`, DB·TourAPI 접속 없음). PR마다 자동 검사에서도 돈다.
 
 ## 9. 시연 데이터 (`seedDemo.js`)
 

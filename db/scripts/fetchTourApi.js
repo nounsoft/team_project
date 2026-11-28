@@ -1,0 +1,162 @@
+// TourAPI 수집 (db/AGENTS.md 7절)
+//   npm run fetch -- candidates --region gangwon [--limit 30]   → data/candidates/<지역>.csv
+//   npm run fetch -- details [--dry-run] [--prod] [--refresh]    → places.csv 기준으로 여행지·주변 맛집·숙소를 DB에 저장
+import { join } from 'node:path';
+import { REGIONS, isCode } from './lib/codes.js';
+import { command, getDb, has, isDryRun, option, run } from './lib/connect.js';
+import { COLUMNS, DATA_DIR, readCsv, writeCsv } from './lib/csv.js';
+import {
+  CONTENT_TYPE,
+  OPERATION,
+  REGION_LDONG,
+  callTourApi,
+  stripHtml,
+  toBase,
+} from './lib/tourapi.js';
+import { isManualId, parsePlaceRow, parseRows } from './lib/validate.js';
+
+const refresh = has('--refresh');
+const RADIUS_M = 3000;
+const PICK = { restaurant: 3, stay: 2 };
+
+async function candidates() {
+  const region = option('--region');
+  if (!isCode(REGIONS, region))
+    throw new Error(`--region에 지역 코드를 주세요: ${Object.keys(REGIONS).join(', ')}`);
+  const limit = Number(option('--limit', 30));
+  const rows = [];
+  for (const lDongRegnCd of REGION_LDONG[region]) {
+    const items = await callTourApi(
+      OPERATION.list,
+      { contentTypeId: CONTENT_TYPE.place, lDongRegnCd, numOfRows: limit, pageNo: 1 },
+      { refresh },
+    );
+    for (const item of items) {
+      const b = toBase(item);
+      rows.push({ id: b._id, name: b.name, address: b.address, hasImage: b.image ? 'Y' : 'N' });
+    }
+  }
+  const path = join(DATA_DIR, 'candidates', `${region}.csv`);
+  writeCsv(path, rows, ['id', 'name', 'address', 'hasImage']);
+  console.log(`${REGIONS[region]} 후보 ${rows.length}곳 → ${path}`);
+  console.log(
+    '공유 스프레드시트 "places" 탭으로 옮겨 태그·한 줄 소개를 채운 뒤 places.csv로 내려받으세요.',
+  );
+}
+
+async function nearbyBases(place, type) {
+  const items = await callTourApi(
+    OPERATION.nearby,
+    {
+      mapX: place.lng,
+      mapY: place.lat,
+      radius: RADIUS_M,
+      contentTypeId: CONTENT_TYPE[type],
+      arrange: 'E',
+      numOfRows: 10,
+      pageNo: 1,
+    },
+    { refresh },
+  );
+  return items.slice(0, PICK[type]).map(toBase);
+}
+
+// 새로 고른 맛집·숙소를 가격 입력용 CSV 끝에 붙인다(이미 있는 id는 그대로)
+function appendToCsv(name, bases, extra) {
+  const path = join(DATA_DIR, `${name}.csv`);
+  const rows = readCsv(path) ?? [];
+  const known = new Set(rows.map((r) => r.id));
+  for (const b of bases) if (!known.has(b._id)) rows.push({ id: b._id, name: b.name, ...extra });
+  writeCsv(path, rows, COLUMNS[name]);
+}
+
+async function details() {
+  const placesPath = join(DATA_DIR, 'places.csv');
+  const rows = readCsv(placesPath);
+  if (!rows?.length)
+    throw new Error('data/places.csv가 없거나 비어 있습니다. 스프레드시트에서 내려받아 넣으세요.');
+  const { docs, errors } = parseRows(rows, parsePlaceRow, 'places.csv');
+  if (errors.length)
+    throw new Error(
+      `places.csv를 고친 뒤 다시 실행하세요(아무것도 쓰지 않음)\n  ${errors.join('\n  ')}`,
+    );
+
+  const { client, db } = await getDb();
+  try {
+    const now = new Date();
+    const placeOps = [];
+    const restaurants = new Map();
+    const stays = new Map();
+    for (const csvDoc of docs.filter((d) => !isManualId(d._id))) {
+      const [item] = await callTourApi(OPERATION.detail, { contentId: csvDoc._id }, { refresh });
+      if (!item) throw new Error(`TourAPI에서 id ${csvDoc._id}(${csvDoc.name})를 찾지 못했습니다.`);
+      const { _id, ...base } = toBase(item);
+      const existing = await db
+        .collection('places')
+        .findOne({ _id }, { projection: { restaurantIds: 1, stayIds: 1 } });
+      // 이름·한 줄 소개·태그 등 사람이 넣은 값은 CSV가 이긴다
+      const set = {
+        ...base,
+        description: stripHtml(item.overview) || csvDoc.summary,
+        ...csvDoc,
+        updatedAt: now,
+      };
+      delete set._id;
+      for (const [field, type, bucket] of [
+        ['restaurantIds', 'restaurant', restaurants],
+        ['stayIds', 'stay', stays],
+      ]) {
+        if (set[field] || existing?.[field]?.length) continue;
+        const near = await nearbyBases(base, type);
+        near.forEach((b) => bucket.set(b._id, b));
+        set[field] = near.map((b) => b._id);
+      }
+      placeOps.push({
+        updateOne: {
+          filter: { _id },
+          update: { $set: set, $setOnInsert: { createdAt: now } },
+          upsert: true,
+        },
+      });
+    }
+
+    const upsertBases = (bases, onInsert) =>
+      [...bases.values()].map(({ _id, ...b }) => ({
+        updateOne: {
+          filter: { _id },
+          update: { $set: { ...b, updatedAt: now }, $setOnInsert: { createdAt: now, ...onInsert } },
+          upsert: true,
+        },
+      }));
+    const restaurantOps = upsertBases(restaurants, { menu: null, priceMin: null, priceMax: null });
+    const stayOps = upsertBases(stays, { type: 'etc', priceMin: null, priceMax: null });
+
+    console.log(
+      `여행지 ${placeOps.length}곳, 새 맛집 ${restaurantOps.length}곳, 새 숙소 ${stayOps.length}곳`,
+    );
+    if (isDryRun)
+      return console.log(
+        '--dry-run이라 여기서 멈춥니다. 확인했으면 --dry-run 없이 다시 실행하세요.',
+      );
+
+    if (restaurantOps.length) await db.collection('restaurants').bulkWrite(restaurantOps);
+    if (stayOps.length) await db.collection('stays').bulkWrite(stayOps);
+    if (placeOps.length) await db.collection('places').bulkWrite(placeOps);
+    appendToCsv('restaurants', restaurants, { menu: '', priceMin: '', priceMax: '' });
+    appendToCsv('stays', stays, { type: 'etc', priceMin: '', priceMax: '' });
+    console.log(
+      '저장 완료. data/restaurants.csv·stays.csv에 메뉴·가격·유형을 채운 뒤 npm run import 하세요.',
+    );
+    if (docs.some((d) => isManualId(d._id)))
+      console.log('직접 입력(manual-*) 여행지는 npm run import로 넣습니다.');
+  } finally {
+    await client.close();
+  }
+}
+
+run(async () => {
+  if (command === 'candidates') return candidates();
+  if (command === 'details') return details();
+  console.log('사용법: npm run fetch -- candidates --region <지역코드> [--limit 30]');
+  console.log('        npm run fetch -- details [--dry-run] [--prod] [--refresh]');
+});

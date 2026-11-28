@@ -52,7 +52,9 @@ jobs:
           npm ci
           npm run build
 
-      - name: DB 스크립트 설치 확인
+      - name: DB 스크립트 테스트
         if: hashFiles('db/package.json') != ''
         working-directory: db
-        run: npm ci
+        run: |
+          npm ci
+          npm test

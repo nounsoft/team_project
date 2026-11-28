@@ -1,0 +1,107 @@
+// 한국관광공사 TourAPI 호출. 같은 요청은 data/cache/에 저장해 다시 쓴다(하루 호출 한도 절약).
+// shortcut: 서비스 이름(KorService2)·오퍼레이션 이름·파라미터·지역 코드는 일반적인 형태로 적었다.
+//           1일차에 공공데이터포털 문서로 확인하고, 다르면 이 파일의 상수만 고친다.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { DATA_DIR } from './csv.js';
+
+const BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
+export const OPERATION = {
+  list: 'areaBasedList2', // 지역별 목록
+  detail: 'detailCommon2', // 상세(소개글 등)
+  nearby: 'locationBasedList2', // 좌표 주변 목록
+};
+export const CONTENT_TYPE = { place: 12, stay: 32, restaurant: 39 };
+
+// 우리 지역 코드 → TourAPI 법정동 시·도 코드. 전남광주는 통합 전 코드(광주 29, 전남 46)를 둘 다 조회한다
+export const REGION_LDONG = {
+  seoul: ['11'],
+  busan: ['26'],
+  daegu: ['27'],
+  incheon: ['28'],
+  daejeon: ['30'],
+  ulsan: ['31'],
+  sejong: ['36'],
+  gyeonggi: ['41'],
+  gangwon: ['51'],
+  chungbuk: ['43'],
+  chungnam: ['44'],
+  jeonbuk: ['52'],
+  jeonnam_gwangju: ['29', '46'],
+  gyeongbuk: ['47'],
+  gyeongnam: ['48'],
+  jeju: ['50'],
+};
+
+const CACHE_DIR = join(DATA_DIR, 'cache');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export const stripHtml = (s) =>
+  String(s ?? '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .trim();
+
+export const cleanTel = (tel) => stripHtml(tel).split('\n')[0].trim() || null;
+
+// TourAPI 항목 → places·restaurants·stays 공통 필드 (db/schema.md 1절 변환 규칙)
+export function toBase(item) {
+  return {
+    _id: String(item.contentid),
+    name: stripHtml(item.title),
+    address: [item.addr1, item.addr2].filter(Boolean).join(' ').trim(),
+    lat: Number(item.mapy),
+    lng: Number(item.mapx),
+    image: item.firstimage || null,
+    tel: cleanTel(item.tel),
+    source: 'tourapi',
+  };
+}
+
+export async function callTourApi(operation, params, { refresh = false } = {}) {
+  const key = process.env.TOURAPI_KEY;
+  if (!key)
+    throw new Error(
+      'TOURAPI_KEY가 없습니다. 키가 나오기 전에는 스프레드시트 수작업 입력으로 진행하세요.',
+    );
+
+  // 캐시 파일 이름에는 키를 넣지 않는다
+  const cacheName = `${operation}-${createHash('sha1').update(JSON.stringify(params)).digest('hex').slice(0, 12)}.json`;
+  const cachePath = join(CACHE_DIR, cacheName);
+  if (!refresh && existsSync(cachePath)) return JSON.parse(readFileSync(cachePath, 'utf8'));
+
+  await sleep(200);
+  const query = new URLSearchParams({
+    serviceKey: key,
+    MobileOS: 'ETC',
+    MobileApp: 'TravelGuide',
+    _type: 'json',
+    ...params,
+  });
+  const res = await fetch(`${BASE_URL}/${operation}?${query}`);
+  const body = await res.text();
+  let json;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    // 인증 실패는 보통 XML로 온다
+    throw new Error(
+      `TourAPI가 JSON이 아닌 응답을 줬습니다(인증키·활용 신청 승인·오퍼레이션 이름 확인): ${body.slice(0, 200)}`,
+    );
+  }
+  const header = json.response?.header;
+  if (header && header.resultCode !== '0000')
+    throw new Error(`TourAPI 오류 ${header.resultCode}: ${header.resultMsg}`);
+  const item = json.response?.body?.items?.item ?? [];
+  const items = !item ? [] : Array.isArray(item) ? item : [item];
+
+  mkdirSync(CACHE_DIR, { recursive: true });
+  writeFileSync(cachePath, JSON.stringify(items));
+  return items;
+}
