@@ -12,6 +12,20 @@
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
 
+### 이 문서를 바꿀 때 함께 확인할 곳
+
+이 문서는 다른 문서와 코드가 따라가는 원본이다. 아래 중 해당하는 곳을 **같은 PR에서** 함께 고친다(1일차 확정 뒤에는 `contract/` 브랜치, 백엔드 담당 승인).
+
+| 바꾼 것 | 함께 고칠 곳 |
+| --- | --- |
+| 코드 값(연령대·목적·동행·지역·숙소 유형 등) | 아래 "codes.js 원본" → `frontend/src/constants/codes.js`, `backend/src/constants/codes.js`, `db/scripts/lib/codes.js`에 복사 → 최상위 `npm run check:codes` |
+| 필드 추가·삭제·이름·타입 | `docs/api.md`(공통 객체·응답 예시, 문서 버전), `backend/AGENTS.md` 5절 응답 변환표, `frontend/src/mocks/`(가짜 응답) |
+| 숫자 규칙(글자 수, 개수, 범위, 해시 강도) | `backend/AGENTS.md` 8절 입력 검증표, `docs/api.md` 검증 문구, `frontend/AGENTS.md` 7절(사진 장수·용량) |
+| 계산 규칙(추천 점수, 비슷한 여행지, 거리, 인접 여행지, 예상 비용) | `backend/AGENTS.md` 9절(함수)·10절(테스트 값), `docs/api.md` 해당 API 설명 |
+| 인덱스 | `backend/AGENTS.md` 5절(모델에 선언하는 인덱스) |
+| CSV로 넣는 필드(태그·가격) | `db/AGENTS.md` 8절 CSV 열 목록, 공유 스프레드시트 열 이름 |
+| 시연 데이터에 쓰는 필드(users·records) | `db/AGENTS.md` 9절 시연 데이터 |
+
 ## 1. 공통 규칙
 
 | 항목 | 규칙 |

@@ -11,7 +11,7 @@
 ## 1. 맡은 일
 
 - Atlas 관리: 데이터베이스 `travel_dev`·`travel_prod`, 팀원별 DB 계정, Network Access
-- `schema.md` 관리(계약 문서. 바꿀 때는 최상위 `AGENTS.md` "계약 변경" 절차)
+- `schema.md` 관리(계약 문서. 바꿀 때는 최상위 `AGENTS.md` "계약 변경" 절차 + `schema.md` 맨 위 "이 문서를 바꿀 때 함께 확인할 곳" 표의 해당 줄을 같은 PR에서 모두 반영)
 - 데이터 수집·정리: TourAPI·지자체 데이터 → `places`, `restaurants`, `stays`
 - 태그·가격 입력(공유 스프레드시트) → CSV → DB
 - 데이터 검수, 시연 계정·데이터 준비
@@ -155,9 +155,9 @@ db/
 | --- | --- |
 | 클러스터 | 무료 M0 1개 |
 | 데이터베이스 | `travel_dev`, `travel_prod` |
-| DB 계정 | `dev_fe`, `dev_be`, `dev_db` → `travel_dev` readWrite / `app_dev` → `travel_dev` readWrite (클라우드타입 개발 서버 `travel-api-dev` 전용) / `app_prod` → `travel_prod` readWrite (클라우드타입 시연 서버 `travel-api` 전용, 팀원 컴퓨터에 두지 않음) / `seed_prod` → `travel_prod` readWrite (DB 담당만, 시연 데이터용) |
+| DB 계정 | `dev_be`(백엔드 담당 컴퓨터), `dev_db`(DB 담당 컴퓨터) → `travel_dev` readWrite. 프론트 담당 계정은 만들지 않음 / `app_dev` → `travel_dev` readWrite (클라우드타입 개발 서버 `travel-api-dev` 전용) / `app_prod` → `travel_prod` readWrite (클라우드타입 시연 서버 `travel-api` 전용, 팀원 컴퓨터에 두지 않음) / `seed_prod` → `travel_prod` readWrite (DB 담당만, 시연 데이터용) |
 | Network Access | `0.0.0.0/0` (클라우드타입 서버의 고정 바깥 IP가 문서에서 확인되지 않음, 학습용). 그래서 계정 비밀번호는 길고 무작위로 |
-| 팀원 초대 | Access Manager: DB 담당·팀장 Project Owner, 나머지 Read/Write |
+| 팀원 초대 | Access Manager: DB 담당(팀장 겸임)과 백엔드 담당을 Project Owner로(DB 담당이 없을 때 대신 설정을 볼 사람). 프론트 담당은 초대하지 않음 |
 | 전달 | 접속 주소는 팀 비밀 메모에만. 채팅·코드 금지 |
 
 ## 11. 하지 않는 것

@@ -148,7 +148,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 ## 7. 사진, 링크, 표시 규칙
 
 **사진 업로드 (`PhotoUploader` + `utils/image.js` + `api/records.js`)**
-1. `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>`. 이미 올린 것과 합쳐 5장이 넘으면 막는다.
+1. `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>`. 이미 올린 것과 합쳐 5장이 넘으면 막는다(장수의 원본은 `db/schema.md` records.images).
 2. `compressImage(file)`: canvas에 다시 그려 긴 변 최대 1600px, `image/webp` 품질 0.8로 만든다. 이렇게 하면 위치 정보(GPS)도 지워진다. 결과가 5MB를 넘으면 "사진이 너무 큽니다"로 막는다.
 3. 사진마다 `getUploadSignature()`를 새로 받고 `uploadImage(blob, signature)`로 Cloudinary에 직접 올린다. form-data 항목은 `file`, `api_key`, `timestamp`, `signature`, `folder`, `allowed_formats` (값은 서명 응답 그대로)
 4. Cloudinary 응답의 `secure_url` → `url`, `public_id` → `publicId`로 바꿔 `{ url, publicId }`를 기록에 넣는다.
