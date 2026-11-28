@@ -10,33 +10,35 @@ import {
   OPERATION,
   REGION_LDONG,
   callTourApi,
+  distanceKm,
   stripHtml,
   toBase,
 } from './lib/tourapi.js';
 import { isManualId, parsePlaceRow, parseRows } from './lib/validate.js';
 
 const refresh = has('--refresh');
-const RADIUS_M = 3000;
+const RADII_M = [3000, 10000];
 const PICK = { restaurant: 3, stay: 2 };
 
+// --keyword가 있으면 이름 검색, 없으면 사진 있는 곳 우선(arrange Q) 목록
 async function candidates() {
   const region = option('--region');
   if (!isCode(REGIONS, region))
     throw new Error(`--region에 지역 코드를 주세요: ${Object.keys(REGIONS).join(', ')}`);
   const limit = Number(option('--limit', 30));
+  const keyword = option('--keyword');
   const rows = [];
   for (const lDongRegnCd of REGION_LDONG[region]) {
-    const items = await callTourApi(
-      OPERATION.list,
-      { contentTypeId: CONTENT_TYPE.place, lDongRegnCd, numOfRows: limit, pageNo: 1 },
-      { refresh },
-    );
+    const params = { contentTypeId: CONTENT_TYPE.place, lDongRegnCd, numOfRows: limit, pageNo: 1 };
+    const items = keyword
+      ? await callTourApi(OPERATION.keyword, { ...params, keyword }, { refresh })
+      : await callTourApi(OPERATION.list, { ...params, arrange: 'Q' }, { refresh });
     for (const item of items) {
       const b = toBase(item);
       rows.push({ id: b._id, name: b.name, address: b.address, hasImage: b.image ? 'Y' : 'N' });
     }
   }
-  const path = join(DATA_DIR, 'candidates', `${region}.csv`);
+  const path = join(DATA_DIR, 'candidates', `${region}${keyword ? `-${keyword}` : ''}.csv`);
   writeCsv(path, rows, ['id', 'name', 'address', 'hasImage']);
   console.log(`${REGIONS[region]} 후보 ${rows.length}곳 → ${path}`);
   console.log(
@@ -44,21 +46,45 @@ async function candidates() {
   );
 }
 
-async function nearbyBases(place, type) {
-  const items = await callTourApi(
-    OPERATION.nearby,
+// 좌표 검색(3km → 10km)으로 먼저 찾고, 부족하면 같은 시·군·구 목록에서 거리를 직접 계산해 채운다.
+// 좌표 검색에 잘 안 잡히는 지역이 있다(예: 제주 숙소. 2026-11 실제 호출로 확인)
+async function nearbyBases(place, item, type) {
+  const found = new Map();
+  for (const radius of RADII_M) {
+    const items = await callTourApi(
+      OPERATION.nearby,
+      {
+        mapX: place.lng,
+        mapY: place.lat,
+        radius,
+        contentTypeId: CONTENT_TYPE[type],
+        arrange: 'E',
+        numOfRows: 10,
+        pageNo: 1,
+      },
+      { refresh },
+    );
+    items.map(toBase).forEach((b) => found.size < PICK[type] && found.set(b._id, b));
+    if (found.size >= PICK[type]) return [...found.values()];
+  }
+  const district = await callTourApi(
+    OPERATION.list,
     {
-      mapX: place.lng,
-      mapY: place.lat,
-      radius: RADIUS_M,
       contentTypeId: CONTENT_TYPE[type],
-      arrange: 'E',
-      numOfRows: 10,
+      lDongRegnCd: item.lDongRegnCd,
+      lDongSignguCd: item.lDongSignguCd,
+      numOfRows: 200,
       pageNo: 1,
     },
     { refresh },
   );
-  return items.slice(0, PICK[type]).map(toBase);
+  district
+    .map(toBase)
+    .filter((b) => b.lat && b.lng && !found.has(b._id))
+    .sort((a, b) => distanceKm(place, a) - distanceKm(place, b))
+    .slice(0, PICK[type] - found.size)
+    .forEach((b) => found.set(b._id, b));
+  return [...found.values()];
 }
 
 // 새로 고른 맛집·숙소를 가격 입력용 CSV 끝에 붙인다(이미 있는 id는 그대로)
@@ -66,7 +92,8 @@ function appendToCsv(name, bases, extra) {
   const path = join(DATA_DIR, `${name}.csv`);
   const rows = readCsv(path) ?? [];
   const known = new Set(rows.map((r) => r.id));
-  for (const b of bases) if (!known.has(b._id)) rows.push({ id: b._id, name: b.name, ...extra });
+  for (const b of bases.values())
+    if (!known.has(b._id)) rows.push({ id: b._id, name: b.name, ...extra });
   writeCsv(path, rows, COLUMNS[name]);
 }
 
@@ -107,7 +134,7 @@ async function details() {
         ['stayIds', 'stay', stays],
       ]) {
         if (set[field] || existing?.[field]?.length) continue;
-        const near = await nearbyBases(base, type);
+        const near = await nearbyBases(base, item, type);
         near.forEach((b) => bucket.set(b._id, b));
         set[field] = near.map((b) => b._id);
       }

@@ -11,7 +11,19 @@ export const OPERATION = {
   list: 'areaBasedList2', // 지역별 목록
   detail: 'detailCommon2', // 상세(소개글 등)
   nearby: 'locationBasedList2', // 좌표 주변 목록
+  keyword: 'searchKeyword2', // 이름 검색
 };
+// 위 이름·KorService2·REGION_LDONG은 2026-11-29 실제 호출로 동작 확인함
+
+// 두 좌표 사이 직선거리(km, 하버사인)
+export function distanceKm(a, b) {
+  const rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
 export const CONTENT_TYPE = { place: 12, stay: 32, restaurant: 39 };
 
 // 우리 지역 코드 → TourAPI 법정동 시·도 코드. 전남광주는 통합 전 코드(광주 29, 전남 46)를 둘 다 조회한다
