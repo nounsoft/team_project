@@ -1,0 +1,82 @@
+import { Link } from 'react-router';
+import { errorMessage } from '../api/client.js';
+import { getMyRecords } from '../api/records.js';
+import ErrorMessage from '../components/ErrorMessage.jsx';
+import Loading from '../components/Loading.jsx';
+import RecordActions from '../components/RecordActions.jsx';
+import RecordBadges from '../components/RecordBadges.jsx';
+import { AGE_GROUPS, REGIONS } from '../constants/codes.js';
+import { useApi } from '../hooks/useApi.js';
+import { useAuth } from '../hooks/useAuth.js';
+import { formatDate, stars } from '../utils/format.js';
+import { thumbUrl } from '../utils/image.js';
+
+export default function MyPage() {
+  const { user, logout } = useAuth();
+  const { loading, data, error, reload } = useApi(getMyRecords, []);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{user.nickname}님의 여행 앨범</h1>
+          <p className="text-sm text-gray-500">
+            {user.email} · {AGE_GROUPS[user.ageGroup]}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link
+            to="/records/new"
+            className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 font-semibold text-white"
+          >
+            앨범 만들기
+          </Link>
+          <button
+            type="button"
+            onClick={logout}
+            className="min-h-11 rounded-lg border border-gray-300 px-4 text-sm hover:bg-gray-50"
+          >
+            로그아웃
+          </button>
+        </div>
+      </div>
+
+      {loading && <Loading />}
+      {error && <ErrorMessage message={errorMessage(error)} onRetry={reload} />}
+      {data && data.items.length === 0 && (
+        <p className="py-12 text-center text-gray-500">
+          아직 앨범이 없습니다. 다녀온 여행지를 앨범으로 남겨 보세요.
+        </p>
+      )}
+      {data && data.items.length > 0 && (
+        <ul className="space-y-3">
+          {data.items.map((r) => (
+            <li
+              key={r.id}
+              className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 md:flex-row"
+            >
+              <Link to={`/records/${r.id}`} className="flex min-w-0 flex-1 gap-3">
+                <img
+                  src={thumbUrl(r.images[0]?.url ?? r.place?.image, 200)}
+                  alt={r.placeName}
+                  className="size-20 shrink-0 rounded-lg bg-gray-100 object-cover"
+                />
+                <div className="min-w-0 space-y-1">
+                  <h2 className="truncate font-semibold">{r.title || r.placeName}</h2>
+                  <p className="text-xs text-gray-500">
+                    {r.placeName} · {REGIONS[r.region]} · {formatDate(r.visitedAt)}
+                  </p>
+                  <p className="text-sm text-accent" aria-label={`별점 ${r.rating}점`}>
+                    {stars(r.rating)}
+                  </p>
+                  <RecordBadges record={r} />
+                </div>
+              </Link>
+              <RecordActions record={r} onChanged={reload} onDeleted={reload} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
