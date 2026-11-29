@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
+import AdminPage from './pages/AdminPage.jsx';
 import ConditionPage from './pages/ConditionPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -40,10 +41,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/mypage" element={auth(<MyPage />)} />
         <Route path="/stories" element={<StoryListPage />} />
-        <Route
-          path="/admin"
-          element={<p className="py-16 text-center text-gray-500">관리자 화면 준비 중</p>}
-        />
+        <Route path="/admin" element={<AdminPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
