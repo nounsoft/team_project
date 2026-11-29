@@ -3,10 +3,10 @@ import { REGIONS } from '../constants/codes.js';
 import { thumbUrl } from '../utils/image.js';
 import TagList from './TagList.jsx';
 
-export default function PlaceCard({ place }) {
+export default function PlaceCard({ place, query = '' }) {
   return (
     <Link
-      to={`/places/${place.id}`}
+      to={`/places/${place.id}${query ? `?${query}` : ''}`}
       className="block overflow-hidden rounded-xl border border-gray-200 bg-white hover:shadow-md"
     >
       <div className="relative aspect-[4/3] bg-gray-100">
