@@ -152,3 +152,20 @@ test('추가 사진: 대표 사진·중복 빼고 https로, 최대 개수', () =
   assert.deepEqual(toImageUrls(items, null, 1), ['https://tong.visitkorea.or.kr/a.jpg']);
   assert.deepEqual(toImageUrls([], null), []);
 });
+
+test('직접 입력 id: 지역 부분이 실제 지역 코드여야 함', () => {
+  const row = {
+    name: '식당',
+    address: '주소',
+    lat: '37.5',
+    lng: '127.0',
+    priceMin: '',
+    priceMax: '',
+  };
+  const idError = (id) =>
+    parseRestaurantRow({ ...row, id }).errors.some((e) => e.startsWith('id:'));
+  assert.equal(idError('manual-jeju-03'), false);
+  assert.equal(idError('manual-jeonnam_gwangju-12'), false);
+  assert.equal(idError('manual-mars-01'), true);
+  assert.equal(idError('manual-jeju-3'), true);
+});

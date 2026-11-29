@@ -1,4 +1,4 @@
-// CSV 한 줄을 db/schema.md(v2) 규칙으로 검사하고 DB 문서 모양으로 바꾼다.
+// CSV 한 줄을 db/schema.md 규칙으로 검사하고 DB 문서 모양으로 바꾼다.
 // 반환: { doc, errors }. errors가 하나라도 있으면 그 파일 전체를 DB에 쓰지 않는다.
 // 빈 칸 규칙: 숫자·글자 칸은 null, 목록 칸(restaurantIds·stayIds)은 "바꾸지 않음"(doc에 넣지 않음).
 import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS, STAY_TYPES, isCode } from './codes.js';
@@ -12,7 +12,7 @@ const ID_RE = /^(\d+|manual-[a-z_]+-\d{2})$/;
 function checkId(row, errors) {
   const id = text(row.id);
   if (!id) errors.push('id: 비어 있음');
-  else if (!ID_RE.test(id))
+  else if (!ID_RE.test(id) || (isManualId(id) && !isCode(REGIONS, id.slice(7, -3))))
     errors.push(
       `id: TourAPI 숫자 id 또는 manual-<지역코드>-<두 자리 번호> 형식이어야 함 ("${id}")`,
     );

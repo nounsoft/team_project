@@ -10,7 +10,8 @@
 | v1 | 2026-11-29 | 첫 작성 | (1일차 확정 시 승인자 기입) |
 | v2 | 2026-11-29 | 스키마 검토 반영: 맛집·숙소 `image`, 세 컬렉션 `tel` 추가 / 시·도 16개(`gwangju`·`jeonnam` → `jeonnam_gwangju`) / 점수 목적 3·연령대 2·동행 1 / 예상 비용을 1인·숙소로 나눔 / 인접 여행지 50km 이내 / 인덱스 정리 | DB 담당(1일차 확정 전) |
 | v3 | 2026-11-29 | 여행지 개수: 기본 34곳 + 확장 최대 98곳 = 최대 132곳 / 전남광주 TourAPI 코드 확인 결과 반영. 필드·코드 값 변경 없음 | DB 담당(1일차 확정 전) |
-| v4 | 2026-11-29 | 관리자·여행지 소개 코너·블로그 링크: `places`·`restaurants`·`stays`에 `images`·`isHidden`, `users`에 `role`·`isBlocked`, `records`에 `isHiddenByAdmin`, 새 컬렉션 `blogLinks`·`posts`, "2-1. 누가 무엇을 쓰나(CRUD)", 코드 `ROLES`·`REVIEW_STATUSES`·`LINK_TARGETS` | DB 담당·팀장(팀원 합류 전) |
+| v4 | 2026-11-29 | 관리자·블로그 링크·추가 사진: `places`·`restaurants`·`stays`에 `images`·`isHidden`, `users`에 `role`·`isBlocked`, `records`에 `isHiddenByAdmin`, 새 컬렉션 `blogLinks`, "2-1. 누가 무엇을 쓰나(CRUD)", 코드 `ROLES`·`LINK_TARGETS` | DB 담당·팀장(팀원 합류 전) |
+| v5 | 2026-11-29 | 전체 구도 확정(사이트 = 전국 여행지 소개 + 회원 여행 앨범): `records`를 여행 앨범으로 넓힘(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 글 3,000자, 사진 20장, 공개하면 추천 글). `posts` 컬렉션 없앰(앨범과 겹침, 4일차 전이라 삭제 허용). `blogLinks`는 관리자만(`status`·`reviewedAt`·코드 `REVIEW_STATUSES` 없앰) | DB 담당·팀장(팀원 합류 전) |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -35,7 +36,7 @@
 | 항목 | 규칙 |
 | --- | --- |
 | DB 이름 | 개발용 `travel_dev`, 시연용 `travel_prod`. 접속 주소(`MONGODB_URI`)의 경로에 DB 이름을 넣는다. 예: `mongodb+srv://USER:PASS@CLUSTER/travel_dev?retryWrites=true&w=majority` |
-| 컬렉션 이름 | 소문자 복수형: `users`, `places`, `restaurants`, `stays`, `records` |
+| 컬렉션 이름 | 복수형: `users`, `places`, `restaurants`, `stays`, `records`, `blogLinks`(두 단어라 camelCase. Mongoose 모델에 `collection: 'blogLinks'`를 꼭 적는다. 안 적으면 `bloglinks`로 만들어짐) |
 | 필드 이름 | camelCase 영어 (`priceMin`, `isPublic`). 한글 필드 이름 금지 |
 | 태그·지역·유형 값 | 아래 "4. 코드 값" 표의 **영문 코드**만 저장한다. 한글 표시는 화면에서만 바꾼다 |
 | 금액 | 원 단위 정수. 0 = 무료, `null` = 정보 없음 |
@@ -77,7 +78,7 @@
 | `hours` | string \| null | | 예: `"09:00-18:00"`, 모르면 `null` |
 | `tel` | string \| null | | 대표 전화(예: `"033-123-4567"`). TourAPI `tel`, 비어 있으면 `null` |
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 추천·상세·인접 여행지에서 빠짐(삭제 대신 숨김) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
@@ -99,7 +100,7 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `menu` | string \| null | | 대표 메뉴 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`, 맛집은 음식 사진 포함), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
@@ -116,7 +117,7 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `type` | string | 예 | `stayType` 코드 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
@@ -126,28 +127,35 @@
 | `source` | string | 예 | `source` 코드 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
-### records (여행 기록 = 방문 이력 + 후기)
+### records (여행 앨범 = 방문 이력 + 추억 + 추천 글)
+
+회원이 다녀온 여행지마다 하나씩 만드는 앨범이다. 우리 여행지(`places`)를 고르거나, 목록에 없는 곳은 이름·지역을 직접 적는다. 비공개는 나만 보고, **공개하면 그대로 추천 글**이 되어 "추천 글" 코너와(우리 여행지면) 그 여행지 상세에 보인다.
 
 | 필드 | 타입 | 필수 | 규칙 |
 | --- | --- | --- | --- |
 | `_id` | ObjectId | 자동 | |
 | `userId` | ObjectId | 예 | `users._id` |
-| `placeId` | string | 예 | `places._id` |
+| `placeId` | string \| null | | 우리 여행지면 `places._id`, 직접 적은 곳이면 `null` |
+| `placeName` | string | 예 | 2~50자. `placeId`가 있으면 서버가 그 여행지 이름으로 채움 |
+| `region` | string | 예 | `region` 코드. `placeId`가 있으면 서버가 그 여행지 지역으로 채움 |
+| `title` | string | | 0~50자, 기본 `""`(추천 글 제목. 비면 화면은 `placeName`을 보여줌) |
 | `visitedAt` | Date | 예 | 방문일(오늘 이후 날짜 금지) |
 | `rating` | number | 예 | 정수 1~5 |
-| `text` | string | | 0~1,000자, 기본 `""` |
-| `images` | `{ url, publicId }[]` | | 0~5개. `url`은 우리 Cloudinary 주소, `publicId`는 `travel-guide/records/`로 시작 |
-| `isPublic` | boolean | 예 | 기본 `false`. `true`면 여행지 상세에 후기로 보임 |
-| `isHiddenByAdmin` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 공개여도 후기에 안 보임(작성자 본인에게는 보임) |
+| `text` | string | | 0~3,000자, 기본 `""`(여행 이야기·소개) |
+| `images` | `{ url, publicId }[]` | | 0~20개. `url`은 우리 Cloudinary 주소, `publicId`는 `travel-guide/records/`로 시작 |
+| `restaurants` | `{ name, url }[]` | | 0~5개. 내가 간 주변 맛집. `name` 1~50자, `url`은 `null` 또는 `https://`로 시작하는 500자 이하 블로그·지도 주소 |
+| `stays` | `{ name, url }[]` | | 0~3개. 내가 묵은 숙소. 규칙은 `restaurants`와 같음 |
+| `isPublic` | boolean | 예 | 기본 `false`. `true`면 추천 글(누구나 봄), `false`면 나만 봄 |
+| `isHiddenByAdmin` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 공개여도 안 보임(작성자 본인에게는 보임) |
 | `expenses` | `{ category, amount }[]` | | (시간 남으면) `category`는 `expenseCategory` 코드, `amount`는 0 이상 정수 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
-인덱스: `{ userId: 1, visitedAt: -1 }`(내 기록 최신 방문순, 내가 가본 곳), `{ placeId: 1, isPublic: 1, createdAt: -1 }`(여행지의 공개 후기 최신순)
-"가본 곳" = 그 사용자의 `records`에 `placeId`가 하나라도 있는 여행지.
+인덱스: `{ userId: 1, visitedAt: -1 }`(내 앨범 최신 방문순, 내가 가본 곳), `{ placeId: 1, isPublic: 1, createdAt: -1 }`(여행지 상세의 추천 글), `{ isPublic: 1, isHiddenByAdmin: 1, region: 1, createdAt: -1 }`(추천 글 코너 목록)
+"가본 곳" = 그 사용자의 `records` 중 `placeId`가 있는 것의 여행지(직접 적은 곳은 추천 제외와 상관없음).
 
-### blogLinks (맛집·숙소 블로그 글 연결)
+### blogLinks (우리 맛집·숙소의 블로그 글 연결, 관리자만)
 
-자동 "블로그 검색" 링크(화면이 이름으로 만듦)와 따로, 사람이 고른 블로그 글 주소를 모은다. 사용자가 제안하면 관리자가 승인한 것만 보인다.
+화면이 이름으로 자동으로 만드는 "블로그 후기 검색" 링크와 따로, 관리자가 고른 블로그 글 주소를 우리 DB의 맛집·숙소에 붙인다. 회원은 자기 앨범의 `restaurants`·`stays`에 블로그 주소를 적는다(여기에 쓰지 않음).
 
 | 필드 | 타입 | 필수 | 규칙 |
 | --- | --- | --- | --- |
@@ -156,31 +164,10 @@
 | `targetId` | string | 예 | `restaurants._id` 또는 `stays._id` |
 | `url` | string | 예 | `https://`로 시작, 500자 이하 |
 | `title` | string | 예 | 1~100자 |
-| `userId` | ObjectId | 예 | 등록한 사람 `users._id` |
-| `status` | string | 예 | `reviewStatus` 코드. 사용자가 만들면 `pending`, 관리자가 만들면 `approved` |
-| `reviewedAt` | Date \| null | | 관리자가 승인·반려한 시각 |
+| `userId` | ObjectId | 예 | 등록한 관리자 `users._id` |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
-인덱스: `{ targetType: 1, targetId: 1, url: 1 }` unique(같은 글 중복 금지), `{ status: 1, createdAt: -1 }`(관리자 검토 목록)
-
-### posts (여행지 소개 코너)
-
-사용자가 직접 다녀온 여행지를 글·사진으로 소개한다. 올리면 바로 보이고, 관리자가 숨기거나 지울 수 있다. 관리자는 좋은 글을 보고 공식 여행지(`places`)로 등록할 수 있다.
-
-| 필드 | 타입 | 필수 | 규칙 |
-| --- | --- | --- | --- |
-| `_id` | ObjectId | 자동 | |
-| `userId` | ObjectId | 예 | 작성자 `users._id` |
-| `title` | string | 예 | 2~50자 |
-| `placeName` | string | 예 | 소개하는 여행지 이름, 2~50자 |
-| `region` | string | 예 | `region` 코드 |
-| `placeId` | string \| null | | 우리 여행지와 같은 곳이면 `places._id`(작성자가 고르거나, 관리자가 공식 등록 후 연결) |
-| `text` | string | 예 | 1~3,000자 |
-| `images` | `{ url, publicId }[]` | | 0~5개. `url`은 우리 Cloudinary 주소, `publicId`는 `travel-guide/posts/`로 시작 |
-| `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 목록·상세에서 빠짐(작성자 본인에게는 보임) |
-| `createdAt`, `updatedAt` | Date | 자동 | |
-
-인덱스: `{ isHidden: 1, createdAt: -1 }`(최신 글 목록), `{ userId: 1, createdAt: -1 }`(내 글)
+인덱스: `{ targetType: 1, targetId: 1, url: 1 }` unique(같은 글 중복 금지)
 
 ## 2-1. 누가 무엇을 쓰나 (CRUD)
 
@@ -190,11 +177,11 @@
 | --- | --- | --- | --- | --- |
 | `users` | 회원가입(누구나). 시연 계정은 DB 스크립트 | 본인(`/me`), 관리자(목록) | 본인 정보 수정은 하지 않음. 관리자는 `isBlocked`만. `role`은 DB 스크립트만 | 하지 않음 |
 | `places`·`restaurants`·`stays` | DB 스크립트(TourAPI·CSV), 관리자(직접 입력, `manual-<지역코드>-<번호>` id, `source: "manual"`) | 누구나(`isHidden: false`만), 관리자(숨긴 것 포함) | DB 스크립트, 관리자 | 지우지 않는다. 관리자가 `isHidden: true`로 숨김(기록이 `placeId`를 가리키므로) |
-| `records` | 로그인 사용자 | 본인, 누구나(`isPublic && !isHiddenByAdmin`인 후기), 관리자 | 본인(내용), 관리자(`isHiddenByAdmin`만) | 본인 |
-| `blogLinks` | 로그인 사용자(`pending`), 관리자(`approved`) | 누구나(`approved`만), 관리자(전부) | 관리자(`status`) | 관리자 |
-| `posts` | 로그인 사용자 | 누구나(`isHidden: false`), 본인(숨겨진 것 포함), 관리자 | 본인(내용), 관리자(`isHidden`) | 본인, 관리자 |
+| `records`(앨범) | 로그인 사용자(차단 안 된) | 본인(비공개 포함), 누구나(추천 글 = `isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외), 관리자(공개 앨범 전부, 숨긴 것 포함. 비공개는 못 봄) | 본인(내용·공개 여부, 차단되면 못 고침), 관리자(`isHiddenByAdmin`, 직접 입력 앨범을 공식 여행지에 연결하는 `placeId`) | 본인(차단돼도 가능) |
+| `blogLinks` | 관리자 | 누구나 | 하지 않음(지우고 다시 만듦) | 관리자 |
 
-- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오면 관리자가 고친 값(태그·소개·가격)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가(TourAPI 상세·사진 받기)에만 쓴다.
+- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오거나 `fetch details`를 기존 여행지에 다시 돌리면 관리자가 고친 값(태그·소개·가격·이름·사진)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가에만 쓴다(`places.csv`에 새 행만 남기고 `details`, 그다음 `images`). `fetch images`는 `images`가 비어 있는 TourAPI 문서만 채우고(직접 입력 문서와 이미 사진이 있는 문서는 건드리지 않음), 전부 다시 받을 때만 `--all`을 붙인다(6일차 뒤에는 금지).
+- 차단(`isBlocked: true`)된 회원은 로그인·로그인이 필요한 모든 요청이 403이다(자기 앨범 삭제만 예외). 숨긴(`isHidden`) 맛집·숙소는 상세 목록과 예상 비용 계산에서 뺀다.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)
 
@@ -267,10 +254,6 @@
 ### role (회원 권한)
 
 `user` 일반 회원, `admin` 관리자
-
-### reviewStatus (관리자 검토 상태)
-
-`pending` 검토 중, `approved` 승인, `rejected` 반려
 
 ### linkTarget (블로그 링크 대상)
 
@@ -346,7 +329,6 @@ export const EXPENSE_CATEGORIES = {
   etc: '기타',
 };
 export const ROLES = { user: '일반 회원', admin: '관리자' };
-export const REVIEW_STATUSES = { pending: '검토 중', approved: '승인', rejected: '반려' };
 export const LINK_TARGETS = { restaurant: '맛집', stay: '숙소' };
 
 export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, value);

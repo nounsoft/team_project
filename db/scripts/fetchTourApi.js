@@ -1,7 +1,7 @@
 // TourAPI 수집 (db/AGENTS.md 7절)
 //   npm run fetch -- candidates --region gangwon [--limit 30]   → data/candidates/<지역>.csv
 //   npm run fetch -- details [--dry-run] [--prod] [--refresh]    → places.csv 기준으로 여행지·주변 맛집·숙소를 DB에 저장
-//   npm run fetch -- images [--dry-run] [--prod] [--refresh]     → DB의 여행지·맛집·숙소 추가 사진(images) 저장
+//   npm run fetch -- images [--dry-run] [--prod] [--all]         → images가 빈 TourAPI 문서에 추가 사진 저장(--all: TourAPI 문서 전부)
 import { join } from 'node:path';
 import { REGIONS, isCode } from './lib/codes.js';
 import { command, getDb, has, isDryRun, option, run } from './lib/connect.js';
@@ -19,6 +19,7 @@ import {
 import { isManualId, parsePlaceRow, parseRows } from './lib/validate.js';
 
 const refresh = has('--refresh');
+const all = has('--all');
 const RADII_M = [3000, 10000];
 const PICK = { restaurant: 3, stay: 2 };
 
@@ -214,21 +215,22 @@ async function images() {
       ['stays', ['Y']],
     ]) {
       const coll = db.collection(name);
-      const docs = await coll.find({}, { projection: { image: 1 } }).toArray();
+      // 직접 입력(manual) 문서와 이미 사진이 있는 문서는 건드리지 않는다(관리자가 고친 사진 보호). --all이면 TourAPI 문서 전부
+      const filter = { source: 'tourapi', ...(all ? {} : { 'images.0': { $exists: false } }) };
+      const docs = await coll.find(filter, { projection: { image: 1 } }).toArray();
       const ops = [];
       let photos = 0;
       try {
         for (const d of docs) {
           const items = [];
-          if (!isManualId(d._id))
-            for (const imageYN of kinds)
-              items.push(
-                ...(await callTourApi(
-                  OPERATION.images,
-                  { contentId: d._id, imageYN, numOfRows: 30, pageNo: 1 },
-                  { refresh },
-                )),
-              );
+          for (const imageYN of kinds)
+            items.push(
+              ...(await callTourApi(
+                OPERATION.images,
+                { contentId: d._id, imageYN, numOfRows: 30, pageNo: 1 },
+                { refresh },
+              )),
+            );
           const urls = toImageUrls(items, d.image);
           photos += urls.length;
           ops.push({
@@ -258,5 +260,5 @@ run(async () => {
   if (command === 'images') return images();
   console.log('사용법: npm run fetch -- candidates --region <지역코드> [--limit 30]');
   console.log('        npm run fetch -- details [--dry-run] [--prod] [--refresh]');
-  console.log('        npm run fetch -- images [--dry-run] [--prod] [--refresh]');
+  console.log('        npm run fetch -- images [--dry-run] [--prod] [--all]');
 });

@@ -36,9 +36,9 @@
 
 | 컬렉션 | 이 폴더 스크립트 |
 | --- | --- |
-| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기를 하지 않는다(관리자가 고친 값을 덮어씀) |
+| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기와 기존 여행지에 대한 `fetch details`를 하지 않는다(관리자가 고친 값을 덮어씀). 새 여행지만 `places.csv`에 남겨 `details` → `images` |
 | `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다. 관리자 지정(`role: "admin"`)은 `scripts/setAdmin.js`(4일차, 이메일을 받아 그 계정만 바꿈)로만 한다 |
-| `blogLinks`, `posts` | 쓰지 않는다(백엔드 API만). 시연용 소개 글·블로그 링크는 `seedDemo.js`가 시연 계정 것으로만 만든다 |
+| `blogLinks` | 쓰지 않는다(백엔드 관리자 API만) |
 
 - 컬렉션을 통째로 지우는 코드(`drop`, 조건 없는 `deleteMany({})`) 금지
 - 다시 실행해도 결과가 같게 만든다(upsert). 스크립트를 두 번 돌려도 데이터가 두 배가 되면 안 된다.
@@ -118,7 +118,7 @@ db/
               4~5일차에 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
               details는 여행지 1곳에 TourAPI를 약 5번 호출한다. 하루 호출 한도(개발 계정)를 넘지 않게 나눠 돌린다(cache 덕분에 다시 돌리면 새 곳만 호출)
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
-③-2 추가 사진 npm run fetch -- images --dry-run    (DB에 있는 모든 여행지·맛집·숙소. 확인 후 --dry-run 빼고 실행)
+③-2 추가 사진 npm run fetch -- images --dry-run    (`images`가 비어 있는 TourAPI 문서만 채움. 직접 입력·이미 사진 있는 문서는 그대로. 전부 다시 받으려면 --all, 6일차 뒤에는 쓰지 않음. 확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
               → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:
@@ -166,7 +166,7 @@ db/
 - 필드는 `schema.md` users·records 그대로(`agreedAt` 포함, `visitedAt`은 `Date`)
 - 실행할 때마다 시연 계정의 기록을 먼저 지우고 다시 만든다(시연 계정 것만)
 - 공개 후기 여러 개를 서로 다른 여행지에 넣어 상세 화면이 비지 않게 한다. 사진은 넣지 않는다(빈 배열)
-- 소개 글 2개(`posts`, 실제 여행지에 연결)와 검토 대기 블로그 링크 2개(`blogLinks` `pending`)도 시연 계정 것으로 만든다. 블로그 주소는 지어내지 않고 네이버 블로그 검색 주소를 쓴다(관리자 승인 화면 시연용)
+- 공개 앨범(추천 글)마다 주변 맛집·숙소 이름과 블로그 주소를 넣는다. 블로그 주소는 지어내지 않고 네이버 블로그 검색 주소를 쓴다. 비공개 앨범 1개와 목록에 없는 여행지(직접 입력) 앨범 1개도 넣어 공개·비공개 차이를 시연한다
 - 시연 계정은 `role`을 새로 만들 때만 `user`로 넣고(관리자로 바꿨으면 유지), `isBlocked: false`로 되돌린다
 
 ## 10. Atlas 설정 (1일차)
@@ -195,5 +195,5 @@ db/
 | 1 | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스프레드시트(탭 3개, 드롭다운) 생성 |
 | 2 | `connect.js`·`tourapi.js`·`fetchTourApi.js candidates`, `travel_dev`에 여행지 5곳 이상(태그 포함) |
 | 3 | 기본 여행지 34곳·맛집·숙소(가격 포함) 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
-| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`(소개 글·블로그 링크 포함), `setAdmin.js`, 추가 사진(`images`) 수집, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
+| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`(공개·비공개 앨범), `setAdmin.js`, 추가 사진(`images`) 수집, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
 | 6 | 데이터 검수, `travel_prod`에 실제 데이터 + 시연 데이터, 시연 영상 |

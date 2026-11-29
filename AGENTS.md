@@ -5,7 +5,7 @@
 
 ## 1. 프로젝트 한 줄 요약
 
-연령대·여행 목적·동행을 고르면 전국 여행지와 근처 맛집·숙소·예상 비용을 추천하고, 다녀온 곳은 여행 기록(별점·후기·사진)으로 남겨 다음 추천에서 빼 주는 웹사이트. 사용자는 여행지 소개 코너·블로그 글 추천을 하고, 관리자가 전체를 관리한다. 팀원 3명, 7일.
+연령대·여행 목적·동행을 고르면 전국 여행지와 근처 맛집·숙소(블로그 연결)·예상 비용을 추천하는 여행지 소개 사이트. 회원은 다녀온 곳을 여행 앨범(이야기·사진·주변 맛집·숙소)으로 남기고, 공개하면 추천 글이 된다(가본 곳은 다음 추천에서 뺌). 관리자가 전체를 관리한다. 팀원 3명, 7일.
 
 ## 2. 문서 우선순위 (충돌하면 위가 이긴다)
 
@@ -86,14 +86,14 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | 1일차 저녁 | `docs/api.md`, `db/schema.md`, 세 곳의 `codes.js` 확정 | 3명 함께 |
 | 1~3일차 | 프론트는 `VITE_USE_MOCK=true`로 가짜 응답(`frontend/src/mocks/`)을 써서 작업 | 프론트 |
 | 2일차 저녁 | `travel_dev`에 여행지 최소 5곳(태그 포함)이 들어 있음 | DB |
-| 3일차 저녁 | 로컬 서버에서 `docs/api.md`의 모든 GET API가 동작 | 백엔드 |
+| 3일차 저녁 | 로컬 서버에서 `docs/api.md` 3절의 기본 GET API(health·auth/me·추천·상세·records/me)가 동작. 추천 글·검색 GET은 4일차, 관리자 GET은 5일차 | 백엔드 |
 | 3일차 저녁 | `frontend/src/hooks/useAuth.js`가 4일차 DB 담당이 쓸 수 있게 완성 | 프론트 |
 | 4일차부터 | 프론트는 `VITE_USE_MOCK=false`로 실제 서버에 연결 | 프론트 |
 
 ### 공용 자원 사용 규칙
 
 - **DB:** DB에 직접 접속하는 사람은 백엔드 담당(`dev_be`)과 DB 담당(`dev_db`)뿐이고, 둘 다 `travel_dev`에만 접속한다. 프론트 담당은 DB에 접속하지 않는다(1~3일차 가짜 응답, 4일차부터 개발 서버 `travel-api-dev`). `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
-- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`·`blogLinks`·`posts`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 6일차 `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기 금지).
+- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`(여행 앨범)·`blogLinks`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 6일차 `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기·기존 여행지 `fetch details`·`fetch images --all` 금지, 새 여행지 추가에만 스크립트 사용).
 - **패키지:** 폴더마다 `package.json`과 `package-lock.json`이 따로 있다. 자기 폴더에서만 `npm install` 한다. 남의 폴더의 lock 파일을 커밋하지 않는다.
 - **패키지 추가:** 각 폴더 `AGENTS.md`에 적힌 패키지 외에 새로 추가하면 PR 설명에 이유를 적는다.
 
@@ -105,7 +105,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | JSON·DB 필드 | camelCase 영어 | `priceMin`, `isPublic`, `visitedAt` |
 | 코드 값 | `db/schema.md`의 영문 코드만. 한글은 화면 표시에서만 | `purpose: "photo"` (O), `"사진·감성"` (X) |
 | id | API에서는 문자열 `id`. `_id`는 백엔드·DB 코드 안에서만 | |
-| 컬렉션 | 소문자 복수형 | `places`, `records` |
+| 컬렉션 | 복수형(한 단어는 소문자, 두 단어는 camelCase) | `places`, `records`, `blogLinks` |
 | React 컴포넌트·페이지 파일 | PascalCase `.jsx` | `PlaceCard.jsx`, `ResultPage.jsx` |
 | 그 밖의 JS 파일 | camelCase `.js` | `client.js`, `score.js`, `fetchTourApi.js` |
 | 환경 변수 | 대문자 스네이크. 화면 쪽은 `VITE_`로 시작 | `MONGODB_URI`, `VITE_API_URL` |
