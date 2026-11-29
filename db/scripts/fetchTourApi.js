@@ -135,10 +135,15 @@ async function details() {
       ]) {
         // CSV에 직접 적은 id 중 DB에 없는 것은 TourAPI 상세로 받아 넣는다
         for (const id of set[field] ?? []) {
-          if (isManualId(id) || bucket.has(id) || (await db.collection(coll).countDocuments({ _id: id })))
+          if (
+            isManualId(id) ||
+            bucket.has(id) ||
+            (await db.collection(coll).countDocuments({ _id: id }))
+          )
             continue;
           const [x] = await callTourApi(OPERATION.detail, { contentId: id }, { refresh });
-          if (!x) throw new Error(`TourAPI에서 ${field} id ${id}를 찾지 못했습니다(${csvDoc.name}).`);
+          if (!x)
+            throw new Error(`TourAPI에서 ${field} id ${id}를 찾지 못했습니다(${csvDoc.name}).`);
           bucket.set(id, toBase(x));
         }
         if (set[field] || existing?.[field]?.length) continue;
