@@ -29,13 +29,14 @@ export default function ResultPage() {
     companion: params.get('companion') ?? undefined,
     includeVisited: params.get('includeVisited') ?? undefined,
   };
-  // 로그인 상태가 바뀌면 가본 곳 제외 결과가 달라지므로 다시 부른다
+  const ready = Boolean(query.age && query.purpose);
+  // 필수 조건이 없으면 리다이렉트되므로 API를 부르지 않는다. 로그인 상태가 바뀌면 가본 곳 제외 결과가 달라지므로 다시 부른다
   const { loading, data, error, reload } = useApi(
-    () => getRecommendations(query),
+    () => (ready ? getRecommendations(query) : Promise.resolve(null)),
     [params.toString(), isLoggedIn],
   );
 
-  if (!query.age || !query.purpose) return <Navigate to="/conditions" replace />;
+  if (!ready) return <Navigate to="/conditions" replace />;
 
   // 상세 화면의 "추천 이유"에 쓰도록 고른 조건을 넘긴다
   const reasonQuery = new URLSearchParams(

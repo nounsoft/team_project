@@ -59,7 +59,7 @@ export default function MyPage() {
                 <img
                   src={thumbUrl(r.images[0]?.url ?? r.place?.image, 200)}
                   alt={r.placeName}
-                  className="size-20 shrink-0 rounded-lg bg-gray-100 object-cover"
+                  className="size-20 shrink-0 rounded-lg bg-gray-100 object-contain"
                 />
                 <div className="min-w-0 space-y-1">
                   <h2 className="truncate font-semibold">{r.title || r.placeName}</h2>

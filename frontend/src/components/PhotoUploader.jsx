@@ -46,7 +46,7 @@ export default function PhotoUploader({ value, onChange }) {
               type="button"
               aria-label={`사진 ${i + 1} 빼기`}
               onClick={() => onChange(value.filter((x) => x !== img))}
-              className="absolute top-1 right-1 size-8 rounded-full bg-gray-900/70 text-white"
+              className="absolute top-1 right-1 size-11 rounded-full bg-gray-900/70 text-white"
             >
               ×
             </button>

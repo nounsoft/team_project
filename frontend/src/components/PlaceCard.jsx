@@ -14,7 +14,7 @@ export default function PlaceCard({ place, query = '' }) {
           src={thumbUrl(place.image)}
           alt={place.name}
           loading="lazy"
-          className="size-full object-cover"
+          className="size-full object-contain"
         />
         {place.visited && (
           <span className="absolute top-2 left-2 rounded-full bg-gray-900/75 px-2 py-0.5 text-xs text-white">
