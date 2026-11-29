@@ -71,7 +71,8 @@ PR을 올리면 GitHub Actions가 위 검사와 백엔드 테스트·화면 빌�
 
 | 대상 | 주소 |
 | --- | --- |
-| 화면 (시연) | (12/2 수 배포 후 기입) |
+| 화면 (시연) | https://team-project-silk.vercel.app — 11/30 배포. 서버가 생기기 전까지 가짜 응답(`VITE_USE_MOCK=true`)으로 동작(가짜 응답 전용 로그인 `demo@example.com` / `password1234`, 새로고침하면 앨범 변경이 사라짐). `team-project.vercel.app`은 다른 사람이 쓰고 있어 Vercel이 `-silk`를 붙였습니다 |
+| 화면 (PR 미리보기) | PR마다 Vercel이 만드는 `https://team-project-<해시>.vercel.app` 주소(PR 화면의 Vercel 체크·댓글에 표시) |
 | 서버 (개발) | (11/30 월 클라우드타입 배포 후 기입) |
 | 서버 (시연) | (12/2 수 배포 후 기입) |
 | 와이어프레임 (Figma) | (11/30 월 작성 후 기입) |
