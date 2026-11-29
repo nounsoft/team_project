@@ -8,12 +8,12 @@ import { AGE_GROUPS, COMPANIONS, PURPOSES } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 
-function Grid({ places }) {
+function Grid({ places, query }) {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {places.map((p) => (
         <li key={p.id}>
-          <PlaceCard place={p} />
+          <PlaceCard place={p} query={query} />
         </li>
       ))}
     </ul>
@@ -37,6 +37,12 @@ export default function ResultPage() {
 
   if (!query.age || !query.purpose) return <Navigate to="/conditions" replace />;
 
+  // 상세 화면의 "추천 이유"에 쓰도록 고른 조건을 넘긴다
+  const reasonQuery = new URLSearchParams(
+    Object.entries({ age: query.age, purpose: query.purpose, companion: query.companion }).filter(
+      ([, v]) => v,
+    ),
+  ).toString();
   const includeVisited = query.includeVisited === 'true';
   function toggleVisited() {
     const next = new URLSearchParams(params);
@@ -83,14 +89,14 @@ export default function ResultPage() {
       {data && (
         <>
           {data.items.length > 0 ? (
-            <Grid places={data.items} />
+            <Grid places={data.items} query={reasonQuery} />
           ) : (
             <p className="py-6 text-center text-gray-500">조건에 맞는 여행지가 없습니다</p>
           )}
           {data.similar.length > 0 && (
             <section className="space-y-3">
               <h2 className="text-lg font-semibold">이런 곳은 어때요? (비슷한 여행지)</h2>
-              <Grid places={data.similar} />
+              <Grid places={data.similar} query={reasonQuery} />
             </section>
           )}
         </>

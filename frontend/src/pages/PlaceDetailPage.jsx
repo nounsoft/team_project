@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getPlace } from '../api/places.js';
 import CostSummary from '../components/CostSummary.jsx';
@@ -11,7 +11,7 @@ import RestaurantList from '../components/RestaurantList.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import StayList from '../components/StayList.jsx';
 import TagList from '../components/TagList.jsx';
-import { REGIONS } from '../constants/codes.js';
+import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatWon } from '../utils/format.js';
@@ -19,6 +19,22 @@ import { external, kakaoMapUrl, naverMapUrl, telUrl } from '../utils/links.js';
 
 const linkButton =
   'inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-3 text-sm hover:bg-gray-50';
+
+// 추천 결과에서 왔으면 고른 조건 중 이 여행지와 맞는 것으로, 아니면 여행지 태그로 "추천 이유"를 만든다
+function recommendReason(place, params) {
+  const age = params.get('age');
+  const purpose = params.get('purpose');
+  const companion = params.get('companion');
+  const matched = [
+    place.ages.includes(age) && AGE_GROUPS[age],
+    place.purposes.includes(purpose) && PURPOSES[purpose],
+    place.companions.includes(companion) && COMPANIONS[companion],
+  ].filter(Boolean);
+  if (matched.length) return `${matched.join(' · ')} 여행에 추천`;
+  const purposes = place.purposes.map((c) => PURPOSES[c]).join(', ');
+  const ages = place.ages.map((c) => AGE_GROUPS[c]).join(', ');
+  return `${purposes} 여행에 추천 · ${ages}에게 잘 맞아요`;
+}
 
 function Section({ title, children }) {
   return (
@@ -31,6 +47,7 @@ function Section({ title, children }) {
 
 export default function PlaceDetailPage() {
   const { id } = useParams();
+  const [params] = useSearchParams();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getPlace(id), [id, isLoggedIn]);
 
@@ -66,6 +83,9 @@ export default function PlaceDetailPage() {
           )}
         </h1>
         <p className="text-gray-700">{place.summary}</p>
+        <p className="inline-block rounded-lg bg-accent/15 px-3 py-1.5 text-sm font-semibold text-amber-900">
+          추천 이유: {recommendReason(place, params)}
+        </p>
         <TagList ages={place.ages} purposes={place.purposes} companions={place.companions} />
         <div className="flex flex-wrap gap-2 pt-2">
           <Link
