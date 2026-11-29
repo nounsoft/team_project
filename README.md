@@ -53,7 +53,7 @@ git switch -c feat/fe-result-page           # 2. 브랜치 (종류/폴더-내용
 # ... 내 폴더만 수정 ...
 git add frontend/ && git commit -m "feat: 추천 결과 화면 추가"
 git push -u origin feat/fe-result-page      # 3. 올리기
-gh pr create --base main --fill             # 4. PR → 다른 팀원 1명 승인 → 합치기
+gh pr create --base main --fill             # 4. PR → 승인(백엔드: 김경민 또는 김찬주, 그 밖: 김경민) → 합치기
 ```
 
 ## 검사 명령 (최상위에서)
