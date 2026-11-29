@@ -4,9 +4,8 @@
 > 1. `../AGENTS.md`: 공통 규칙(담당 범위, 이름 규칙, 동시 작업·계약 변경 절차, 환경 변수, 발급 목록)
 > 2. `schema.md`: 이 폴더의 원본. 스크립트가 넣는 데이터는 필드 이름·타입·코드 값까지 이 문서와 같아야 한다 → `scripts/lib/codes.js`는 "codes.js 원본"의 복사본
 > 3. 이 파일
-> 4. (12/1 화부터 화면 지원 시) `../frontend/AGENTS.md`, `../docs/api.md`
 >
-> 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). 예외는 12/1(화)부터의 `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx`.
+> 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). DB 담당이 프론트 담당을 겸하지만, 화면 작업은 따로 `frontend/` PR로 `frontend/AGENTS.md`를 따른다.
 
 ## 1. 맡은 일
 
@@ -15,7 +14,6 @@
 - 데이터 수집·정리: TourAPI·지자체 데이터 → `places`, `restaurants`, `stays`
 - 태그·가격 입력(공유 스프레드시트) → CSV → DB
 - 데이터 검수, 시연 계정·데이터 준비
-- 12/1(화)부터: `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx` 지원(그때는 `frontend/AGENTS.md`를 따른다)
 
 ## 1-1. 발급·가입 (11/29 일, 끝남, DB 담당. 위에서부터 순서대로)
 
@@ -177,7 +175,7 @@ db/
 | 데이터베이스 | `travel_dev`, `travel_prod` |
 | DB 계정 | `dev_be`(백엔드 담당 컴퓨터), `dev_db`(DB 담당 컴퓨터) → `travel_dev` readWrite. 프론트 담당 계정은 만들지 않음 / `app_dev` → `travel_dev` readWrite (클라우드타입 개발 서버 `travel-api-dev` 전용) / `app_prod` → `travel_prod` readWrite (클라우드타입 시연 서버 `travel-api` 전용, 팀원 컴퓨터에 두지 않음) / `seed_prod` → `travel_prod` readWrite (DB 담당만, 시연 데이터용) |
 | Network Access | `0.0.0.0/0` (클라우드타입 서버의 고정 바깥 IP가 문서에서 확인되지 않음, 학습용). 그래서 계정 비밀번호는 길고 무작위로 |
-| 팀원 초대 | Access Manager: DB 담당(팀장 겸임)과 백엔드 담당을 Project Owner로(DB 담당이 없을 때 대신 설정을 볼 사람). 프론트 담당은 초대하지 않음 |
+| 팀원 초대 | Access Manager: DB 담당(팀장 겸임)과 백엔드 담당을 Project Owner로(DB 담당이 없을 때 대신 설정을 볼 사람) |
 | 전달 | 접속 주소는 팀 비밀 메모에만. 채팅·코드 금지 |
 
 ## 11. 하지 않는 것
@@ -194,7 +192,7 @@ db/
 | --- | --- |
 | 11/29(일) | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스크립트·테스트, 여행지 132곳(기본 34 + 확장 98)·맛집·숙소·가격·추가 사진 `travel_dev` 반영 **(끝남)** |
 | 11/30(월) | 프론트·백엔드 담당 태그·소개 검토 요청, `seedDemo.js` 실행(`DEMO_PASSWORD`) |
-| 12/1(화) | 프론트 지원(로그인·마이페이지), 관리자 지정(`set-admin`, 회원가입 API가 생긴 뒤) |
+| 12/1(화) | 관리자 지정(`set-admin`, 회원가입 API가 생긴 뒤) |
 | 12/2(수) | 수동 확인 목록 진행·기록, 데이터 검수(태그·가격·사진) |
 | 12/3(목) | 버그 확인, 데이터 보완 |
 | 12/4(금) | `travel_prod`에 실제 데이터 + 시연 데이터(`--prod`) |
