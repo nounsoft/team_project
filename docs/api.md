@@ -12,7 +12,7 @@
 | v3 | 2026-11-29 | schema.md v4 반영: 여행지 상세·Restaurant·Stay에 `images`, Restaurant·Stay에 `blogLinks`, User에 `role`, 여행지 소개 코너(`/api/posts`), 블로그 링크 제안(`/api/blog-links`), 관리자 API(`/api/admin/...`, 4절), 업로드 서명에 `kind` | DB 담당·팀장(팀원 합류 전). 4절 상세 요청·응답은 백엔드 담당이 합류 후 확인 |
 | v4 | 2026-11-29 | schema.md v5 반영: Record를 여행 앨범으로(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 사진 20장), 공개 앨범 = 추천 글(`GET /api/records/public`, `GET /api/records/:id`), Review에 앨범 필드. `/api/posts`·`/api/blog-links`(회원 제안)·업로드 서명 `kind` 없앰, 블로그 링크는 관리자 API만 | DB 담당·팀장(팀원 합류 전) |
 
-- 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
+- 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: api.md vN"을 적는다.
 
 ## 1. 공통 규칙

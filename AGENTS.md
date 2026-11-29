@@ -21,7 +21,7 @@
 | 파일 | 내용 | 반드시 읽는 사람 |
 | --- | --- | --- |
 | `AGENTS.md` (이 파일) | 공통 규칙 | 모두 |
-| `frontend/AGENTS.md` | 프론트 작업 규칙 | 프론트, 4일차부터 DB(로그인·마이페이지 지원 시) |
+| `frontend/AGENTS.md` | 프론트 작업 규칙 | 프론트, 12/1(화)부터 DB(로그인·마이페이지 지원 시) |
 | `backend/AGENTS.md` | 백엔드 작업 규칙 | 백엔드 |
 | `db/AGENTS.md` | DB·데이터 작업 규칙 | DB |
 | `docs/api.md` | API 계약 | 프론트, 백엔드 |
@@ -51,7 +51,7 @@
 
 | 경로 | 담당 | 다른 사람이 고칠 때 |
 | --- | --- | --- |
-| `frontend/` | 프론트 담당 | 4일차부터 DB 담당은 `frontend/src/pages/LoginPage.jsx`, `frontend/src/pages/MyPage.jsx`만 고칠 수 있다 |
+| `frontend/` | 프론트 담당 | 12/1(화)부터 DB 담당은 `frontend/src/pages/LoginPage.jsx`, `frontend/src/pages/MyPage.jsx`만 고칠 수 있다 |
 | `backend/` | 백엔드 담당 | 고치지 않는다. 필요하면 이슈나 채팅으로 요청 |
 | `db/` (단, `db/schema.md` 제외) | DB 담당 | 고치지 않는다 |
 | `docs/api.md` | 백엔드 담당이 쓰고, 프론트 담당이 승인 | "계약 변경" PR로만 고친다 (5절) |
@@ -77,23 +77,22 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 2. 브랜치 `contract/...`에서 문서(맨 위 "문서 버전" 표에 한 줄 추가)와, 필요한 경우 세 곳의 `codes.js`를 **한 PR**로 고친다. 최상위에서 `npm run check:codes`로 세 복사본이 원본과 같은지 확인한다.
 3. 영향을 받는 담당 2명이 모두 승인해야 합친다 (API: 프론트+백엔드, 스키마: 백엔드+DB).
 4. 합친 뒤 각자 자기 폴더의 코드를 같은 날 고친다.
-5. 필드를 **지우거나 이름을 바꾸는 것**은 4일차 이후 금지. 추가만 한다.
+5. 필드를 **지우거나 이름을 바꾸는 것**은 11/30(월) 코딩 시작 뒤 금지. 추가만 한다.
 
 ### 서로 기다리지 않기
 
 | 언제까지 | 무엇을 | 누가 |
 | --- | --- | --- |
-| 1일차 저녁 | `docs/api.md`, `db/schema.md`, 세 곳의 `codes.js` 확정 | 3명 함께 |
-| 1~3일차 | 프론트는 `VITE_USE_MOCK=true`로 가짜 응답(`frontend/src/mocks/`)을 써서 작업 | 프론트 |
-| 2일차 저녁 | `travel_dev`에 여행지 최소 5곳(태그 포함)이 들어 있음 | DB |
-| 3일차 저녁 | 로컬 서버에서 `docs/api.md` 3절의 기본 GET API(health·auth/me·추천·상세·records/me)가 동작. 추천 글·검색 GET은 4일차, 관리자 GET은 5일차 | 백엔드 |
-| 3일차 저녁 | `frontend/src/hooks/useAuth.js`가 4일차 DB 담당이 쓸 수 있게 완성 | 프론트 |
-| 4일차부터 | 프론트는 `VITE_USE_MOCK=false`로 실제 서버에 연결 | 프론트 |
+| 11/29(일) | `docs/api.md`, `db/schema.md`, 세 곳의 `codes.js` 확정, `travel_dev` 데이터 완비 **(끝남)** | DB(팀장) |
+| 11/30(월) | 프론트는 `VITE_USE_MOCK=true`로 가짜 응답(`frontend/src/mocks/`)을 써서 작업 | 프론트 |
+| 11/30(월) 저녁 | 로컬 서버에서 `docs/api.md` 3절의 기본 GET API(health·auth/me·추천·여행지 검색·상세·records/me)와 로그인 API가 동작. 추천 글 GET·관리자 API는 12/1(화) | 백엔드 |
+| 11/30(월) 저녁 | `frontend/src/hooks/useAuth.js`가 화요일 DB 담당이 쓸 수 있게 완성 | 프론트 |
+| 12/1(화)부터 | 프론트는 `VITE_USE_MOCK=false`로 실제 서버에 연결. **화 저녁 기능 마감**, 수 테스트, 목·금 보완, 토 최종 테스트, 일 발표 | 프론트 |
 
 ### 공용 자원 사용 규칙
 
-- **DB:** DB에 직접 접속하는 사람은 백엔드 담당(`dev_be`)과 DB 담당(`dev_db`)뿐이고, 둘 다 `travel_dev`에만 접속한다. 프론트 담당은 DB에 접속하지 않는다(1~3일차 가짜 응답, 4일차부터 개발 서버 `travel-api-dev`). `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
-- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`(여행 앨범)·`blogLinks`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 6일차 `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기·기존 여행지 `fetch details`·`fetch images --all` 금지, 새 여행지 추가에만 스크립트 사용).
+- **DB:** DB에 직접 접속하는 사람은 백엔드 담당(`dev_be`)과 DB 담당(`dev_db`)뿐이고, 둘 다 `travel_dev`에만 접속한다. 프론트 담당은 DB에 접속하지 않는다(11/30(월) 가짜 응답, 12/1(화)부터 개발 서버 `travel-api-dev`). `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
+- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`(여행 앨범)·`blogLinks`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 12/4(금) `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기·기존 여행지 `fetch details`·`fetch images --all` 금지, 새 여행지 추가에만 스크립트 사용).
 - **패키지:** 폴더마다 `package.json`과 `package-lock.json`이 따로 있다. 자기 폴더에서만 `npm install` 한다. 남의 폴더의 lock 파일을 커밋하지 않는다.
 - **패키지 추가:** 각 폴더 `AGENTS.md`에 적힌 패키지 외에 새로 추가하면 PR 설명에 이유를 적는다.
 
@@ -159,16 +158,16 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 - **Express 5**: `async` 핸들러에서 난 오류가 자동으로 오류 처리 미들웨어로 넘어간다(4와 다름). AI가 Express 4 방식(`try/catch` 감싸기 라이브러리)으로 쓰지 않게 한다.
 - **Tailwind 4**: `tailwind.config.js`가 없다. CSS의 `@theme`로 설정한다(`frontend/AGENTS.md`).
 
-외부 서비스 (패키지가 아니라 버전을 고를 수 없거나 1일차에 확인할 것):
+외부 서비스 (패키지가 아니라 버전을 고를 수 없거나 11/30(월) 오전에 확인할 것):
 
 | 서비스 | 버전·플랜 | 비고 |
 | --- | --- | --- |
-| 한국관광공사 TourAPI | **1일차 확인** (서비스 이름 예: KorService1/KorService2) | 확인한 값을 이 표와 `db/AGENTS.md` 6절에 적는다. 서비스 버전이 바뀌면 오퍼레이션·필드 이름이 달라질 수 있다 |
+| 한국관광공사 TourAPI | **11/29 확인함(KorService2)** (서비스 이름 예: KorService1/KorService2) | 확인한 값을 이 표와 `db/AGENTS.md` 6절에 적는다. 서비스 버전이 바뀌면 오퍼레이션·필드 이름이 달라질 수 있다 |
 | MongoDB Atlas | 무료 M0, 서버 버전은 Atlas 기본값 | 드라이버 7.9(mongoose 9.13 포함)가 지원하는 버전이면 됨. 직접 올리지 않는다 |
 | Cloudinary | 무료 플랜, Upload API `v1_1` | 업로드 주소 `https://api.cloudinary.com/v1_1/<cloudName>/image/upload` |
 | Vercel (화면) | 무료(Hobby) 플랜, Node 24로 빌드 | `engines`로 지정 |
-| 클라우드타입 (서버) | 무료(프리티어): 서비스 4개, 메모리 1GB, 임시 디스크. **매일 1회 자동 중지, 예고 없는 중단 가능** | Node 버전은 배포 화면에서 고른다. 공식 문서에는 20까지만 적혀 있어 **1일차에 24 선택 가능 여부 확인**(`backend/AGENTS.md` 4-1절). 고정 바깥 IP는 문서에서 확인되지 않음 |
-| 카카오 지도 JavaScript SDK (선택) | 1일차 확인 | 쓰게 되면 이 표에 적는다 |
+| 클라우드타입 (서버) | 무료(프리티어): 서비스 4개, 메모리 1GB, 임시 디스크. **매일 1회 자동 중지, 예고 없는 중단 가능** | Node 버전은 배포 화면에서 고른다. 공식 문서에는 20까지만 적혀 있어 **11/30(월) 오전에 24 선택 가능 여부 확인**(`backend/AGENTS.md` 4-1절). 고정 바깥 IP는 문서에서 확인되지 않음 |
+| 카카오 지도 JavaScript SDK (선택) | 11/30(월) 확인 | 쓰게 되면 이 표에 적는다 |
 
 ### 버전 관리 규칙
 
@@ -200,7 +199,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 
 `.env`는 절대 커밋하지 않는다. 폴더마다 값을 비운 `.env.example`만 커밋한다. `.env`는 `dotenv` 없이 Node의 `--env-file` 옵션으로 읽는다(각 폴더 `package.json` scripts).
 
-### 발급·가입 목록 (1일차 오전에 신청)
+### 발급·가입 목록 (11/29 일 신청, Vercel·클라우드타입은 11/30 월 오전)
 
 승인에 시간이 걸릴 수 있는 것부터 신청한다. 발급받은 값은 팀 비밀 메모에만 적고, 각자 `.env`와 배포 환경 변수(화면은 Vercel, 서버는 클라우드타입)에 넣는다.
 
@@ -213,7 +212,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | 5 | MongoDB Atlas ([mongodb.com/atlas](https://www.mongodb.com/atlas)) | 무료 M0 클러스터, DB 계정별 접속 주소 | `MONGODB_URI` (backend, db) | DB | 계정 구성은 `db/AGENTS.md` "Atlas 설정" |
 | 6 | Cloudinary ([cloudinary.com](https://cloudinary.com)) | Cloud name, API Key, API Secret | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (backend) | 백엔드 | 무료 플랜. API Secret은 백엔드 `.env`·클라우드타입에만 |
 | 7 | Vercel ([vercel.com](https://vercel.com)) | GitHub로 로그인, **화면 프로젝트 1개**(이름 `team-project`, Root Directory `frontend`). 웹 주소에 밑줄을 쓸 수 없어 저장소 이름 `team_project`와 달리 하이픈 | 없음 (화면 환경 변수를 여기에 등록) | 프론트 | 무료(Hobby) |
-| 7-2 | 클라우드타입 ([cloudtype.io](https://cloudtype.io)) | GitHub로 로그인, 서비스 2개(`travel-api-dev`, `travel-api`), 서브 디렉토리 `backend` | 없음 (서버 환경 변수를 여기에 등록) | 백엔드 | 무료는 매일 1회 자동 중지. 시연 기간(5~7일차) 유료(Hobby) 전환 여부를 팀이 결정 |
+| 7-2 | 클라우드타입 ([cloudtype.io](https://cloudtype.io)) | GitHub로 로그인, 서비스 2개(`travel-api-dev`, `travel-api`), 서브 디렉토리 `backend` | 없음 (서버 환경 변수를 여기에 등록) | 백엔드 | 무료는 매일 1회 자동 중지. 시연 기간(12/2 수~12/6 일) 유료(Hobby) 전환 여부를 팀이 결정 |
 | 8 | GitHub ([github.com](https://github.com)) | 저장소, 팀원 초대 | 없음 | 팀장 | 비공개면 Settings → Collaborators로 초대 |
 | 9 | Figma ([figma.com](https://www.figma.com)) | 팀 파일 1개, 팀원 초대 | 없음 | 프론트 | 학생이면 교육용 플랜 확인 |
 | 10 | 카카오 Developers ([developers.kakao.com](https://developers.kakao.com)) | 앱 등록 → JavaScript 키, 사이트 도메인 등록 | `VITE_KAKAO_MAP_KEY` (frontend) | 프론트 | **선택**(지도 표시할 때만). 도메인에 `http://localhost:5173`과 Vercel 화면 주소 등록 |
