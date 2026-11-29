@@ -3,6 +3,7 @@ import { Navigate, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { AGE_GROUPS } from '../constants/codes.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const input = 'min-h-11 w-full rounded-lg border border-gray-300 px-3';
 
@@ -30,6 +31,7 @@ function validate(mode, form) {
 
 export default function LoginPage() {
   const { isLoggedIn, login, signup } = useAuth();
+  useTitle('로그인·회원가입');
   const [params] = useSearchParams();
   const redirect = safeRedirect(params.get('redirect'));
   const [mode, setMode] = useState('login');

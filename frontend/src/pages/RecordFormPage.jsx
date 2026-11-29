@@ -9,6 +9,7 @@ import PhotoUploader from '../components/PhotoUploader.jsx';
 import { REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { todayKst } from '../utils/format.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const input = 'min-h-11 w-full rounded-lg border border-gray-300 px-3';
 const smallButton =
@@ -384,6 +385,7 @@ const EMPTY = {
 // 주소에 따라 세 가지: /places/:id/record(여행지 고정), /records/new, /records/:recordId/edit
 export default function RecordFormPage() {
   const { id: placeId, recordId } = useParams();
+  useTitle(recordId ? '앨범 수정' : '여행 앨범 만들기');
   const { loading, data, error, reload } = useApi(async () => {
     if (placeId) {
       const { place } = await getPlace(placeId);

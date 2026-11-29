@@ -16,6 +16,7 @@ import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatWon } from '../utils/format.js';
 import { external, kakaoMapUrl, naverMapUrl, telUrl } from '../utils/links.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const linkButton =
   'inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-3 text-sm hover:bg-gray-50';
@@ -50,6 +51,7 @@ export default function PlaceDetailPage() {
   const [params] = useSearchParams();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getPlace(id), [id, isLoggedIn]);
+  useTitle(data?.place.name);
 
   if (loading) return <Loading />;
   if (error) {

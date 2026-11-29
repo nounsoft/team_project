@@ -13,12 +13,14 @@ import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatDate, stars } from '../utils/format.js';
 import { thumbUrl } from '../utils/image.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 export default function RecordDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getRecord(id), [id, isLoggedIn]);
+  useTitle(data && (data.record.title || data.record.placeName));
   // 공개 전환 직후 바뀐 앨범을 바로 보여준다(다시 불러오기 전까지)
   const [changed, setChanged] = useState(null);
 

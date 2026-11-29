@@ -8,6 +8,7 @@ import ReviewList from '../components/ReviewList.jsx';
 import { PURPOSES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const POINTS = [
   '전국 16개 시·도 여행지',
@@ -91,6 +92,7 @@ function Hero() {
 // 메인 화면의 목록은 보조 정보라, 서버 오류면 오류 문구 대신 섹션을 숨긴다
 export default function HomePage() {
   const { user } = useAuth();
+  useTitle('');
   const age = user?.ageGroup ?? '20s';
   const places = useApi(() => getRecommendations({ age, purpose: 'photo' }), [age]);
   const stories = useApi(() => getStories({ page: 1 }), []);
