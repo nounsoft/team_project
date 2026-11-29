@@ -78,7 +78,7 @@
 | `hours` | string \| null | | 예: `"09:00-18:00"`, 모르면 `null` |
 | `tel` | string \| null | | 대표 전화(예: `"033-123-4567"`). TourAPI `tel`, 비어 있으면 `null` |
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 추천·상세·인접 여행지에서 빠짐(삭제 대신 숨김) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
@@ -100,7 +100,7 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `menu` | string \| null | | 대표 메뉴 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`, 맛집은 음식 사진 포함), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
@@ -117,7 +117,7 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `type` | string | 예 | `stayType` 코드 |
-| `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
@@ -180,7 +180,7 @@
 | `records`(앨범) | 로그인 사용자(차단 안 된) | 본인(비공개 포함), 누구나(추천 글 = `isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외), 관리자(공개 앨범 전부, 숨긴 것 포함. 비공개는 못 봄) | 본인(내용·공개 여부, 차단되면 못 고침), 관리자(`isHiddenByAdmin`, 직접 입력 앨범을 공식 여행지에 연결하는 `placeId`) | 본인(차단돼도 가능) |
 | `blogLinks` | 관리자 | 누구나 | 하지 않음(지우고 다시 만듦) | 관리자 |
 
-- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오거나 `fetch details`를 기존 여행지에 다시 돌리면 관리자가 고친 값(태그·소개·가격)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가에만 쓴다(`places.csv`에 새 행만 남기고 `details`, 그다음 `images`).
+- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오거나 `fetch details`를 기존 여행지에 다시 돌리면 관리자가 고친 값(태그·소개·가격·이름·사진)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가에만 쓴다(`places.csv`에 새 행만 남기고 `details`, 그다음 `images`). `fetch images`는 `images`가 비어 있는 TourAPI 문서만 채우고(직접 입력 문서와 이미 사진이 있는 문서는 건드리지 않음), 전부 다시 받을 때만 `--all`을 붙인다(6일차 뒤에는 금지).
 - 차단(`isBlocked: true`)된 회원은 로그인·로그인이 필요한 모든 요청이 403이다(자기 앨범 삭제만 예외). 숨긴(`isHidden`) 맛집·숙소는 상세 목록과 예상 비용 계산에서 뺀다.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)

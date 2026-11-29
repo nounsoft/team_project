@@ -62,7 +62,7 @@ frontend/
     │   ├── auth.js       signup, login, getMe
     │   ├── places.js     getRecommendations, searchPlaces, getPlace
     │   ├── records.js    getMyRecords, getStories, getRecord, createRecord, updateRecord, deleteRecord, getUploadSignature, uploadImage
-    │   └── admin.js      docs/api.md 4절 "프론트 함수" 열 그대로(getAdminPlaces 등 15개)
+    │   └── admin.js      docs/api.md 4절 "프론트 함수" 열 그대로(getAdminPlaces 등)
     ├── mocks/            가짜 응답. docs/api.md 예시와 필드 이름까지 같게
     │   ├── auth.js
     │   ├── places.js
@@ -72,7 +72,7 @@ frontend/
     │   └── useAuth.js    AuthProvider + useAuth (6절)
     ├── utils/
     │   ├── image.js      compressImage, thumbUrl (7절)
-    │   ├── links.js      naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
+    │   ├── links.js      telUrl, naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
     │   └── format.js     formatWon, formatDate
     ├── components/
     │   ├── Layout.jsx        헤더(로고, 로그인/마이페이지 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
@@ -97,7 +97,7 @@ frontend/
         ├── MyPage.jsx        (4일차부터 DB 담당) 내 앨범(공개·비공개 표시)
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(본인이면 수정·삭제·공개 전환)
-        └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글 숨기기 / 회원)
+        └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원)
 ```
 
 ## 4. 라우트 (주소와 쿼리 이름 고정)
@@ -218,7 +218,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 
 | 일차 | 완료 기준 |
 | --- | --- |
-| 1 | `npm run dev` 동작, Tailwind 테마 적용, 라우트 뼈대, `codes.js` 복사, mocks 3개 파일 |
+| 1 | `npm run dev` 동작, Tailwind 테마 적용, 라우트 뼈대, `codes.js` 복사, mocks 파일(auth·places·records, 관리자 화면 시작 전 admin) |
 | 2 | Layout, Home, Conditions, Results가 가짜 응답으로 동작 |
 | 3 | PlaceDetail(맛집·숙소·인접·비용·후기 자리) 완성, `useAuth.js` 완성 |
 | 4 | `VITE_USE_MOCK=false`로 실제 서버 연결, 앨범 폼(사진 20장·주변 맛집·숙소·직접 입력), 상세의 사진 목록·블로그 링크, 추천 글 코너 2개 화면 |

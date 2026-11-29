@@ -118,7 +118,7 @@ db/
               4~5일차에 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
               details는 여행지 1곳에 TourAPI를 약 5번 호출한다. 하루 호출 한도(개발 계정)를 넘지 않게 나눠 돌린다(cache 덕분에 다시 돌리면 새 곳만 호출)
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
-③-2 추가 사진 npm run fetch -- images --dry-run    (DB에 있는 모든 여행지·맛집·숙소. 확인 후 --dry-run 빼고 실행)
+③-2 추가 사진 npm run fetch -- images --dry-run    (`images`가 비어 있는 TourAPI 문서만 채움. 직접 입력·이미 사진 있는 문서는 그대로. 전부 다시 받으려면 --all, 6일차 뒤에는 쓰지 않음. 확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
               → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:

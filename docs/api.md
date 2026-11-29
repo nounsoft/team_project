@@ -231,7 +231,7 @@
 
 - `GET /api/records/public?region=&page=`: 추천 글(`isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외) 최신순 20개씩. `page` 기본 1(1 이상 정수), `region`은 없거나 `region` 코드(틀리면 400). 우리 목록에 없는 여행지의 글도 포함
   → `{ "data": { "items": [Review], "page": 1, "hasMore": false } }`
-- `GET /api/records/:id`: 본인 앨범이면 Record(비공개 포함), 남의 것은 추천 글일 때만 Review, 관리자는 숨긴 공개 앨범도 Review로 본다. 그 밖(남의 비공개 등)은 404
+- `GET /api/records/:id`: 본인 앨범이면 Record(비공개 포함), 남의 것은 추천 글일 때만 Review(목록과 같은 기준: 숨긴 여행지에 연결된 것·차단 회원 것은 남에게 404), 관리자는 숨긴 공개 앨범도 Review로 본다. 그 밖(남의 비공개 등)은 404
   → `{ "data": { "record": Record 또는 Review, "isMine": true } }`
 - 앨범 만들기·고치기·지우기는 3절 `POST·PUT·DELETE /api/records`
 
@@ -247,7 +247,7 @@
 // AdminBlogLink
 { "id": "6752...", "targetType": "restaurant", "targetId": "2788211", "url": "https://blog.naver.com/...", "title": "블로그 글 제목", "createdAt": "2026-11-21T10:00:00.000Z" }
 // AdminRecord = Review + 아래
-{ "...": "Review", "isHiddenByAdmin": false }
+{ "...": "Review", "isHiddenByAdmin": false, "user": { "id": "6750...", "nickname": "여행자", "isBlocked": false } }
 // AdminUser
 { "id": "6750...", "email": "user@example.com", "nickname": "여행자", "ageGroup": "20s", "role": "user", "isBlocked": false, "createdAt": "2026-11-21T10:00:00.000Z" }
 ```
@@ -258,13 +258,13 @@
 | POST | `/api/admin/places` | `createAdminPlace(body)` | `{ region, name, summary, description, address, lat, lng, ages, purposes, companions, hours?, tel?, fee?, image?, images?, restaurantIds?, stayIds?, priceDate? }` | 201 `{ place: AdminPlace }` |
 | PUT | `/api/admin/places/:id` | `updateAdminPlace(id, body)` | 위 필드 중 보낸 것 + `isHidden`(`_id`·`source`·`region`은 못 바꿈) | `{ place: AdminPlace }` |
 | GET | `/api/admin/restaurants` · `/api/admin/stays` | `getAdminRestaurants()` · `getAdminStays()` | | `{ items: [AdminRestaurant] }` · `{ items: [AdminStay] }` |
-| POST | `/api/admin/restaurants` · `/api/admin/stays` | `createAdminRestaurant(body)` · `createAdminStay(body)` | `{ region, placeId?, name, address, lat, lng, menu?, priceMin?, priceMax?, tel?, image?, images? }`(숙소는 `menu` 대신 `type` 필수). `placeId`를 주면 그 여행지의 `restaurantIds`·`stayIds` 끝에 붙인다 | 201 `{ restaurant }` · `{ stay }` |
+| POST | `/api/admin/restaurants` · `/api/admin/stays` | `createAdminRestaurant(body)` · `createAdminStay(body)` | `{ region, placeId?, name, address, lat, lng, menu?, priceMin?, priceMax?, tel?, image?, images? }`(숙소는 `menu` 대신 `type` 필수). `region`은 id(`manual-<region>-NN`)를 만드는 데만 쓰고 저장하지 않는다(맛집·숙소에는 `region` 필드가 없음). `placeId`를 주면 그 여행지의 `restaurantIds`·`stayIds` 끝에 붙인다(없거나 숨긴 여행지면 404) | 201 `{ restaurant }` · `{ stay }` |
 | PUT | `/api/admin/restaurants/:id` · `/api/admin/stays/:id` | `updateAdminRestaurant(id, body)` · `updateAdminStay(id, body)` | 보낸 필드만 + `isHidden` | `{ restaurant }` · `{ stay }` |
 | GET | `/api/admin/blog-links?targetType=&targetId=` | `getAdminBlogLinks(params)` | 둘 다 필수 | `{ items: [AdminBlogLink] }`(최신순) |
 | POST | `/api/admin/blog-links` | `createAdminBlogLink(body)` | `{ targetType, targetId, url, title }` | 201 `{ blogLink: AdminBlogLink }`. 대상이 없으면 404, 같은 주소면 409 `DUPLICATE` |
 | DELETE | `/api/admin/blog-links/:id` | `deleteAdminBlogLink(id)` | | `{ id }` |
 | GET | `/api/admin/records?hidden=` | `getAdminRecords(params)` | `hidden`: 없으면 전부, `true`면 숨긴 것만 | `{ items: [AdminRecord], page, hasMore }`(공개 앨범만, 최신순 20개씩, `page` 쿼리) |
-| PATCH | `/api/admin/records/:id` | `updateAdminRecord(id, body)` | `{ isHiddenByAdmin?, placeId? }`. `placeId`는 직접 입력 앨범(`placeId: null`)을 공식 여행지에 연결할 때만(이미 연결된 앨범이면 400). 서버가 `placeName`·`region`을 그 여행지 값으로 채움 | `{ record: AdminRecord }`. 비공개 앨범은 404 |
+| PATCH | `/api/admin/records/:id` | `updateAdminRecord(id, body)` | `{ isHiddenByAdmin?, placeId? }`. `placeId`는 직접 입력 앨범(`placeId: null`)을 공식 여행지에 연결할 때만(이미 연결된 앨범이면 400, 없거나 숨긴 여행지면 404). 서버가 `placeName`·`region`을 그 여행지 값으로 채움 | `{ record: AdminRecord }`. 비공개 앨범은 404 |
 | GET | `/api/admin/users` | `getAdminUsers()` | | `{ items: [AdminUser] }`(가입순) |
 | PATCH | `/api/admin/users/:id` | `updateAdminUser(id, body)` | `{ isBlocked }` | `{ user: AdminUser }`. 자기 자신이면 400 `VALIDATION_ERROR` "자기 계정은 막을 수 없습니다" |
 

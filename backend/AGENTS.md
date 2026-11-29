@@ -156,6 +156,7 @@ export async function connectDB() {
 | `toRestaurant(r, distanceKm)`, `toStay(s, distanceKm)` | Restaurant, Stay |
 | `toRecord(record)` | Record. `visitedAt`은 `"YYYY-MM-DD"` |
 | `toReview(record, nickname)` | Review(추천 글). `userId`, 이메일 없음. 앨범의 `title`·`placeName`·`region`·`restaurants`·`stays` 포함 |
+| `toAdminPlace`, `toAdminRestaurant`, `toAdminStay`, `toAdminBlogLink`, `toAdminRecord(record, user)`, `toAdminUser` | `docs/api.md` 4절 관리용 객체. `toAdminRecord`는 Review + `isHiddenByAdmin` + `user: { id, nickname, isBlocked }`, `toAdminUser`는 `passwordHash` 제외 |
 
 공통: `_id` → `id`(문자열), `__v` 제거, 시각은 ISO 문자열.
 모든 성공 응답은 `res.status(…).json({ data: … })`.
@@ -202,7 +203,7 @@ export class ApiError extends Error { constructor(status, code, message) { super
 | `PUT /api/records/:id` | requireAuth, validate | 앨범 없으면 404, `record.userId`가 내가 아니면 403 `FORBIDDEN`. `userId`·`isHiddenByAdmin`은 바꾸지 않고, 보낸 필드만 반영(`placeId`를 바꾸면 `placeName`·`region` 다시 채움) |
 | `DELETE /api/records/:id` | requireAuth | 404/403 확인 후 삭제 → `{ id }`. (Cloudinary 사진 삭제는 하지 않음, 시간 남으면) |
 | `POST /api/uploads/signature` | requireAuth | 아래 |
-| `GET /api/records/public` | optionalAuth | 추천 글(`isPublic && !isHiddenByAdmin`) 최신순 20개씩, 쿼리 `region`·`page`, 작성자 닉네임 |
+| `GET /api/records/public` | optionalAuth, validate | 추천 글(`isPublic && !isHiddenByAdmin`, **숨긴 여행지에 연결된 것·차단 회원 것 제외**) 최신순 20개씩 + 다음 쪽 여부(`hasMore`, 21개를 읽어 판단). 쿼리 `region`(없거나 코드, 틀리면 400)·`page`(기본 1, 1 이상 정수), 작성자 닉네임 |
 | `GET /api/records/:id` | optionalAuth | 본인이면 Record, 남의 것은 추천 글일 때만 Review(관리자는 숨긴 공개 앨범도), 아니면 404(비공개를 403으로 알려 주지 않음). id가 ObjectId가 아니면 404 |
 | `/api/admin/...` | requireAuth, requireAdmin, validate | `docs/api.md` 4절 그대로(함수·요청·응답). 여행지·맛집·숙소는 지우지 않고 `isHidden`. 새 manual id는 `manual-<지역>-<두 자리>`, 같은 지역 번호를 숫자로 읽어 최대 + 1(99 초과 400) |
 | (공통) | | 추천·상세·인접 여행지에서 `isHidden: true` 제외, 숨긴 여행지 상세는 404, 상세의 `reviews`는 그 여행지의 추천 글, 맛집·숙소 `blogLinks`는 최신 3개. 앨범의 `placeId`가 있으면 `placeName`·`region`을 서버가 그 여행지 값으로 채움 |
@@ -242,7 +243,10 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 | restaurants, stays | 배열, 각각 5개·3개 이하, 각 항목 `name` 공백 제거 후 1~50자, `url`은 `null` 또는 `https://`로 시작하는 500자 이하 문자열 |
 | isPublic | boolean |
 | blogLink(관리자) | targetType `isCode(LINK_TARGETS)`, url `https://`로 시작·500자 이하, title 1~100자 |
-| 관리자 수정 | `isHidden`·`isHiddenByAdmin`·`isBlocked`는 boolean, 여행지 태그·가격은 schema.md 규칙 그대로 |
+| q(여행지 검색) | 문자열, 공백 제거 후 1~30자 |
+| page | 없으면 1, 1 이상 정수 |
+| hidden(관리자 앨범 목록) | 없거나 `"true"` |
+| 관리자 수정 | `isHidden`·`isHiddenByAdmin`·`isBlocked`는 boolean. 관리자 여행지·맛집·숙소 필드는 schema.md 그 컬렉션 규칙 그대로(이름·주소 필수, `lat`·`lng` 숫자, 태그 코드 1개 이상, `summary` 60자 이내, `priceMin <= priceMax`, 숙소 `type` 코드, `image`·`images`는 `https://` 주소, `images` 10개 이하), POST의 `region`은 `isCode(REGIONS)` |
 
 ## 9. 계산 함수 (`db/schema.md` "3. 계산 규칙"과 똑같이)
 

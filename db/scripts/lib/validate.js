@@ -12,7 +12,7 @@ const ID_RE = /^(\d+|manual-[a-z_]+-\d{2})$/;
 function checkId(row, errors) {
   const id = text(row.id);
   if (!id) errors.push('id: 비어 있음');
-  else if (!ID_RE.test(id))
+  else if (!ID_RE.test(id) || (isManualId(id) && !isCode(REGIONS, id.slice(7, -3))))
     errors.push(
       `id: TourAPI 숫자 id 또는 manual-<지역코드>-<두 자리 번호> 형식이어야 함 ("${id}")`,
     );

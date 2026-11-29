@@ -93,7 +93,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 ### 공용 자원 사용 규칙
 
 - **DB:** DB에 직접 접속하는 사람은 백엔드 담당(`dev_be`)과 DB 담당(`dev_db`)뿐이고, 둘 다 `travel_dev`에만 접속한다. 프론트 담당은 DB에 접속하지 않는다(1~3일차 가짜 응답, 4일차부터 개발 서버 `travel-api-dev`). `travel_prod`는 DB 담당(시연 데이터)과 클라우드타입 시연 서버(`travel-api`)만 쓴다. 클라우드타입 개발 서버(`travel-api-dev`)는 `travel_dev`를 쓴다.
-- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`(여행 앨범)·`blogLinks`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 6일차 `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기 금지).
+- **데이터 쓰기 권한:** 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)". `places`·`restaurants`·`stays`는 **DB 담당의 스크립트**와 **백엔드 관리자 API**(`role: "admin"`)만 쓴다. `users`·`records`(여행 앨범)·`blogLinks`는 **백엔드 API만** 쓴다(DB 스크립트는 시연 계정·관리자 지정만 예외). 6일차 `travel_prod` 반영 뒤에는 여행지 수정을 관리자 화면에서만 한다(CSV 재가져오기·기존 여행지 `fetch details`·`fetch images --all` 금지, 새 여행지 추가에만 스크립트 사용).
 - **패키지:** 폴더마다 `package.json`과 `package-lock.json`이 따로 있다. 자기 폴더에서만 `npm install` 한다. 남의 폴더의 lock 파일을 커밋하지 않는다.
 - **패키지 추가:** 각 폴더 `AGENTS.md`에 적힌 패키지 외에 새로 추가하면 PR 설명에 이유를 적는다.
 
