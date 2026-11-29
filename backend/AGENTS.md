@@ -14,7 +14,7 @@ Express 서버, 로그인(JWT), `docs/api.md`의 API 전부, 점수·거리·예
 
 **데이터 쓰기 범위:** 원본은 `db/schema.md` 2-1절. `users`·`records`는 회원 API와 관리자 API, `places`·`restaurants`·`stays`·`blogLinks`는 **관리자 API(`requireAdmin`)에서만** 쓴다. 관리자 라우트 밖에서 `Place.create`·`updateOne` 같은 쓰기 코드가 있으면 버그다. `users.role`은 어디서도 바꾸지 않는다(DB 스크립트 몫).
 
-## 1-1. 발급·가입 (1일차, 백엔드 담당)
+## 1-1. 발급·가입 (11/30 월 오전, 백엔드 담당)
 
 | 서비스 | 받는 것 | 넣는 곳 |
 | --- | --- | --- |
@@ -108,8 +108,8 @@ export async function connectDB() {
 
 | 서비스 | 용도 | DB | `CLIENT_URL` | `CLIENT_URL_PATTERN` | 배포 시점 |
 | --- | --- | --- | --- | --- | --- |
-| `travel-api-dev` | 개발·Vercel 미리보기용 | `app_dev` 계정 → `travel_dev` | `http://localhost:5173` | `^https://team-project-[a-z0-9-]+\.vercel\.app$` | 1일차부터. `main`에 합칠 때마다 |
-| `travel-api` | 시연(Vercel Production)용 | `app_prod` 계정 → `travel_prod` | Vercel 화면 Production 주소 | 넣지 않음 | 5일차부터. 시연 버전이 확정될 때만 |
+| `travel-api-dev` | 개발·Vercel 미리보기용 | `app_dev` 계정 → `travel_dev` | `http://localhost:5173` | `^https://team-project-[a-z0-9-]+\.vercel\.app$` | 11/30(월)부터. `main`에 합칠 때마다 |
+| `travel-api` | 시연(Vercel Production)용 | `app_prod` 계정 → `travel_prod` | Vercel 화면 Production 주소 | 넣지 않음 | 12/2(수)부터. 시연 버전이 확정될 때만 |
 
 공통 설정:
 
@@ -123,13 +123,13 @@ export async function connectDB() {
 | 업데이트 방식 | Rolling Update |
 | 환경 변수 | `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN=1d`, `CLIENT_URL`, (`travel-api-dev`만) `CLIENT_URL_PATTERN`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `PORT=4000`. 두 서비스의 `JWT_SECRET`은 서로 다르게 |
 
-1일차에 확인할 것:
+11/30(월) 오전에 확인할 것:
 - **Node 24 선택 가능 여부.** 공식 문서에는 20까지만 적혀 있다. 24가 있으면 24.
 - **Node 24가 없을 때:** ① 클라우드타입이 Dockerfile 배포를 지원하면 `backend/Dockerfile`(`FROM node:24-alpine`, `npm ci --omit=dev`, `CMD ["npm","start"]`)로 배포한다(이 폴더 안의 일이라 계약 변경 아님). ② 그것도 안 되면 22를 고르고, `backend/package.json`의 `engines`를 `22.x`로 바꾸는 PR을 올린다(팀장 승인, `scripts/check-versions.mjs`의 Node 기준도 백엔드만 22로 함께 수정). **20은 쓰지 않는다**(2026-04 지원 종료, Vitest 5는 22.12 이상 필요).
 - **push 하면 자동 배포되는지.** 안 되면 `travel-api-dev`는 PR을 합친 뒤 콘솔에서 직접 "배포"를 누른다(하루 1~2회 몰아서).
 
 무료 플랜이라 생기는 제약:
-- **매일 1회 자동 중지, 예고 없는 중단 가능.** 화면은 네트워크 오류를 "다시 시도"로 처리한다. 시연 직전에 `/api/health`로 살아 있는지 확인하고, 시연 영상을 준비한다. 시연 기간(5~7일차)에 Hobby(유료)로 바꿀지는 팀이 정한다.
+- **매일 1회 자동 중지, 예고 없는 중단 가능.** 화면은 네트워크 오류를 "다시 시도"로 처리한다. 시연 직전에 `/api/health`로 살아 있는지 확인하고, 시연 영상을 준비한다. 시연 기간(12/2 수~12/6 일)에 Hobby(유료)로 바꿀지는 팀이 정한다.
 - **디스크는 임시**라 언제든 지워질 수 있다. 서버에 파일을 저장하지 않는다(사진은 Cloudinary).
 - **메모리 1GB, 대역폭 10Mbps.** 사진을 서버로 받지 않는 지금 구조를 유지한다.
 - **고정 바깥 IP가 문서에서 확인되지 않음.** 그래서 Atlas Network Access는 `0.0.0.0/0`(`db/AGENTS.md` 10절).
@@ -291,13 +291,15 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 - TourAPI 호출 금지(키는 `db/`에만 있음)
 - `docs/api.md`에 없는 주소·필드를 만들지 않음. 필요하면 계약 변경 PR
 
-## 12. 일정별 완료 기준
+## 12. 일정별 완료 기준 (월·화 코딩, 화 저녁 기능 마감)
 
-| 일차 | 완료 기준 |
+| 날짜 | 완료 기준 |
 | --- | --- |
-| 1 | `npm run dev`로 `GET /api/health` → `{ data: { ok: true } }`(배포 확인용), 빈 서버를 클라우드타입 `travel-api-dev`에 배포해 `/api/health` 응답 확인(Node 24 선택 가능 여부, 자동 배포 여부 확인), Atlas 연결 확인, `docs/api.md` 확정 |
-| 2 | 모델 6개(BlogLink 포함), `utils/score.js`+테스트, `GET /api/places/recommend` 동작 |
-| 3 | `GET /api/places/:id`, 로그인 3개 API, 계산 함수 테스트 통과 → 기본 GET API(health·auth/me·추천·상세·records/me) 로컬 동작 |
-| 4 | 앨범 API 4개(직접 입력 포함), 추천 글 API 2개, 업로드 서명, 가본 곳 제외, `requireAdmin` |
-| 5 | 관리자 API(`docs/api.md` 4절), 숨김 제외 반영. 클라우드타입 `travel-api`(시연용) 배포: 환경 변수 등록(`MONGODB_URI`는 `app_prod`·travel_prod), Vercel Production 주소를 `CLIENT_URL`에. 화면 담당에게 두 서버 주소 전달 |
-| 6 | 보안 점검 체크리스트(기본계획서), `npm audit` |
+| 11/30(월) 오전 | `npm run dev`로 `GET /api/health` → `{ data: { ok: true } }`, 빈 서버를 클라우드타입 `travel-api-dev`에 배포해 `/api/health` 응답 확인(Node 24 선택 가능 여부, 자동 배포 여부), Atlas 연결 확인(`backend/.env`는 준비됨) |
+| 11/30(월) 저녁 | 모델 6개(BlogLink 포함), `utils/score.js`·distance·cost + 테스트, `GET /api/places/recommend`·`/search`·`/:id`, 로그인 3개 API → 기본 GET API(health·auth/me·추천·검색·상세·records/me) 로컬 동작 |
+| 12/1(화) 오후 3시 | 앨범 API 4개(직접 입력 포함), 추천 글 API 2개, 업로드 서명, 가본 곳 제외, `requireAdmin`·차단. 진행 점검 |
+| 12/1(화) 저녁 | 관리자 API(`docs/api.md` 4절), 숨김 제외 반영 → **기능 마감** |
+| 12/2(수) | 클라우드타입 `travel-api`(시연용) 배포: 환경 변수 등록(`MONGODB_URI`는 `app_prod`·travel_prod), Vercel Production 주소를 `CLIENT_URL`에. 화면 담당에게 두 서버 주소 전달. 수동 확인 목록 함께 |
+| 12/3(목) | 버그 수정, 보안 점검 체크리스트(기본계획서), `npm audit` |
+| 12/4(금) | 남은 버그, 시연 서버 점검 |
+| 12/5(토) | 최종 테스트, 리허설 |

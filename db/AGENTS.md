@@ -4,9 +4,9 @@
 > 1. `../AGENTS.md`: 공통 규칙(담당 범위, 이름 규칙, 동시 작업·계약 변경 절차, 환경 변수, 발급 목록)
 > 2. `schema.md`: 이 폴더의 원본. 스크립트가 넣는 데이터는 필드 이름·타입·코드 값까지 이 문서와 같아야 한다 → `scripts/lib/codes.js`는 "codes.js 원본"의 복사본
 > 3. 이 파일
-> 4. (4일차부터 화면 지원 시) `../frontend/AGENTS.md`, `../docs/api.md`
+> 4. (12/1 화부터 화면 지원 시) `../frontend/AGENTS.md`, `../docs/api.md`
 >
-> 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). 예외는 4일차부터의 `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx`.
+> 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). 예외는 12/1(화)부터의 `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx`.
 
 ## 1. 맡은 일
 
@@ -15,9 +15,9 @@
 - 데이터 수집·정리: TourAPI·지자체 데이터 → `places`, `restaurants`, `stays`
 - 태그·가격 입력(공유 스프레드시트) → CSV → DB
 - 데이터 검수, 시연 계정·데이터 준비
-- 4일차부터: `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx` 지원(그때는 `frontend/AGENTS.md`를 따른다)
+- 12/1(화)부터: `frontend/src/pages/LoginPage.jsx`, `MyPage.jsx` 지원(그때는 `frontend/AGENTS.md`를 따른다)
 
-## 1-1. 발급·가입 (1일차 오전, DB 담당. 위에서부터 순서대로)
+## 1-1. 발급·가입 (11/29 일, 끝남, DB 담당. 위에서부터 순서대로)
 
 | 순서 | 서비스 | 받는 것 | 넣는 곳 |
 | --- | --- | --- | --- |
@@ -36,8 +36,8 @@
 
 | 컬렉션 | 이 폴더 스크립트 |
 | --- | --- |
-| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기와 기존 여행지에 대한 `fetch details`를 하지 않는다(관리자가 고친 값을 덮어씀). 새 여행지만 `places.csv`에 남겨 `details` → `images` |
-| `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다. 관리자 지정(`role: "admin"`)은 `scripts/setAdmin.js`(4일차, 이메일을 받아 그 계정만 바꿈)로만 한다 |
+| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 12/4(금) `travel_prod` 반영 뒤에는 CSV 재가져오기와 기존 여행지에 대한 `fetch details`를 하지 않는다(관리자가 고친 값을 덮어씀). 새 여행지만 `places.csv`에 남겨 `details` → `images` |
+| `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다. 관리자 지정(`role: "admin"`)은 `scripts/setAdmin.js`(12/1 화, 이메일을 받아 그 계정만 바꿈)로만 한다 |
 | `blogLinks` | 쓰지 않는다(백엔드 관리자 API만) |
 
 - 컬렉션을 통째로 지우는 코드(`drop`, 조건 없는 `deleteMany({})`) 금지
@@ -115,10 +115,10 @@ db/
               npm run fetch -- candidates --region jeju --keyword 성산일출봉        이름으로 찾기
               → data/candidates/<지역>[-<키워드>].csv (id, name, address, 사진 있음 여부)
 ② 사람이 고름  공유 스프레드시트 "places" 탭에 기본 34곳(시·도별 2곳, 전남광주 4곳)을 옮겨 적고 태그·요약을 채움 → places.csv로 내려받기
-              4~5일차에 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
+              (11/29에 반영함) 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
               details는 여행지 1곳에 TourAPI를 약 5번 호출한다. 하루 호출 한도(개발 계정)를 넘지 않게 나눠 돌린다(cache 덕분에 다시 돌리면 새 곳만 호출)
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
-③-2 추가 사진 npm run fetch -- images --dry-run    (`images`가 비어 있는 TourAPI 문서만 채움. 직접 입력·이미 사진 있는 문서는 그대로. 전부 다시 받으려면 --all, 6일차 뒤에는 쓰지 않음. 확인 후 --dry-run 빼고 실행)
+③-2 추가 사진 npm run fetch -- images --dry-run    (`images`가 비어 있는 TourAPI 문서만 채움. 직접 입력·이미 사진 있는 문서는 그대로. 전부 다시 받으려면 --all, 12/4(금) travel_prod 반영 뒤에는 쓰지 않음. 확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
               → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:
@@ -169,7 +169,7 @@ db/
 - 공개 앨범(추천 글)마다 주변 맛집·숙소 이름과 블로그 주소를 넣는다. 블로그 주소는 지어내지 않고 네이버 블로그 검색 주소를 쓴다. 비공개 앨범 1개와 목록에 없는 여행지(직접 입력) 앨범 1개도 넣어 공개·비공개 차이를 시연한다
 - 시연 계정은 `role`을 새로 만들 때만 `user`로 넣고(관리자로 바꿨으면 유지), `isBlocked: false`로 되돌린다
 
-## 10. Atlas 설정 (1일차)
+## 10. Atlas 설정 (11/29, 끝남)
 
 | 항목 | 값 |
 | --- | --- |
@@ -190,10 +190,12 @@ db/
 
 ## 12. 일정별 완료 기준
 
-| 일차 | 완료 기준 |
+| 날짜 | 완료 기준 |
 | --- | --- |
-| 1 | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스프레드시트(탭 3개, 드롭다운) 생성 |
-| 2 | `connect.js`·`tourapi.js`·`fetchTourApi.js candidates`, `travel_dev`에 여행지 5곳 이상(태그 포함) |
-| 3 | 기본 여행지 34곳·맛집·숙소(가격 포함) 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
-| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`(공개·비공개 앨범), `setAdmin.js`, 추가 사진(`images`) 수집, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
-| 6 | 데이터 검수, `travel_prod`에 실제 데이터 + 시연 데이터, 시연 영상 |
+| 11/29(일) | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스크립트·테스트, 여행지 132곳(기본 34 + 확장 98)·맛집·숙소·가격·추가 사진 `travel_dev` 반영 **(끝남)** |
+| 11/30(월) | 프론트·백엔드 담당 태그·소개 검토 요청, `seedDemo.js` 실행(`DEMO_PASSWORD`) |
+| 12/1(화) | 프론트 지원(로그인·마이페이지), 관리자 지정(`set-admin`, 회원가입 API가 생긴 뒤) |
+| 12/2(수) | 수동 확인 목록 진행·기록, 데이터 검수(태그·가격·사진) |
+| 12/3(목) | 버그 확인, 데이터 보완 |
+| 12/4(금) | `travel_prod`에 실제 데이터 + 시연 데이터(`--prod`) |
+| 12/5(토) | 최종 테스트, 시연 영상, `v1.0` 태그(팀장) |

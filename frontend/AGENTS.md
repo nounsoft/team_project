@@ -11,9 +11,9 @@
 ## 1. 맡은 일
 
 화면 10개(앨범·추천 글·관리자 포함), 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
-4일차부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
+12/1(화)부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
 
-## 1-1. 발급·가입 (1일차, 프론트 담당)
+## 1-1. 발급·가입 (11/30 월 오전, 프론트 담당)
 
 | 서비스 | 받는 것 | 넣는 곳 |
 | --- | --- | --- |
@@ -93,8 +93,8 @@ frontend/
         ├── ResultPage.jsx
         ├── PlaceDetailPage.jsx
         ├── RecordFormPage.jsx
-        ├── LoginPage.jsx     (4일차부터 DB 담당)
-        ├── MyPage.jsx        (4일차부터 DB 담당) 내 앨범(공개·비공개 표시)
+        ├── LoginPage.jsx     (12/1 화부터 DB 담당)
+        ├── MyPage.jsx        (12/1 화부터 DB 담당) 내 앨범(공개·비공개 표시)
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(본인이면 수정·삭제·공개 전환)
         └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원)
@@ -145,7 +145,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 
 가짜 응답 전환: 각 api 함수 첫 줄에서 `if (import.meta.env.VITE_USE_MOCK === 'true') return mock.getPlace(id);` 처럼 `src/mocks/`의 같은 이름 함수를 부른다. 가짜 응답도 `data` 안쪽 모양으로 돌려준다.
 
-## 6. 로그인 상태 (`src/hooks/useAuth.js`, 3일차 저녁까지 완성)
+## 6. 로그인 상태 (`src/hooks/useAuth.js`, 11/30 월 저녁까지 완성)
 
 ```js
 // const { user, isLoggedIn, loading, login, signup, logout } = useAuth();
@@ -195,7 +195,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 ```css
 @import "tailwindcss";
 @theme {
-  --color-primary: #2563eb;   /* 1일차 디자인 기준으로 바꿈 */
+  --color-primary: #2563eb;   /* 11/30 월 디자인 기준으로 바꿈 */
   --color-accent: #f59e0b;
   --font-sans: "Pretendard", system-ui, sans-serif;
 }
@@ -214,12 +214,14 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 - `docs/api.md`에 없는 필드를 읽거나 보내지 않는다. 필요하면 `// TODO(계약):`을 남기고 멈춘다.
 - `backend/`, `db/`의 파일을 고치지 않는다.
 
-## 10. 일정별 완료 기준
+## 10. 일정별 완료 기준 (월·화 코딩, 화 저녁 기능 마감)
 
-| 일차 | 완료 기준 |
+| 날짜 | 완료 기준 |
 | --- | --- |
-| 1 | `npm run dev` 동작, Tailwind 테마 적용, 라우트 뼈대, `codes.js` 복사, mocks 파일(auth·places·records, 관리자 화면 시작 전 admin) |
-| 2 | Layout, Home, Conditions, Results가 가짜 응답으로 동작 |
-| 3 | PlaceDetail(맛집·숙소·인접·비용·후기 자리) 완성, `useAuth.js` 완성 |
-| 4 | `VITE_USE_MOCK=false`로 실제 서버 연결, 앨범 폼(사진 20장·주변 맛집·숙소·직접 입력), 상세의 사진 목록·블로그 링크, 추천 글 코너 2개 화면 |
-| 5 | AdminPage, 공개 후기 표시, 모바일 확인, Vercel 배포(`VITE_API_URL`=클라우드타입 시연 서버 주소) |
+| 11/30(월) 오전 | `npm run dev` 동작, 디자인 기준(색 2~3개·글꼴·화면 폭) → Tailwind 테마, 라우트 뼈대, `codes.js` 복사(있음), mocks 파일(auth·places·records) |
+| 11/30(월) 저녁 | Layout, Home, Conditions, Results, PlaceDetail(맛집·숙소·인접·비용·추천 글 자리)이 가짜 응답으로 동작, `useAuth.js` 완성 |
+| 12/1(화) 오후 3시 | `VITE_USE_MOCK=false`로 실제 서버 연결, 앨범 폼(사진 20장·주변 맛집·숙소·직접 입력), 상세의 사진 목록·블로그 링크, 추천 글 코너 2개 화면. 진행 점검 |
+| 12/1(화) 저녁 | AdminPage, 모바일 확인 → **기능 마감** |
+| 12/2(수) | Vercel 배포(`VITE_API_URL`=클라우드타입 시연 서버 주소), 수동 확인 목록 함께 |
+| 12/3(목)~12/4(금) | 버그 수정, 디자인 다듬기 |
+| 12/5(토) | 최종 테스트, 리허설 |
