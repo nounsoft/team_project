@@ -88,7 +88,7 @@ frontend/
     │   ├── CostSummary.jsx   props: cost
     │   ├── ReviewList.jsx    props: reviews(추천 글 카드 목록)
     │   ├── PlaceLinkList.jsx props: items(`{ name, url }[]`) 앨범의 주변 맛집·숙소
-    │   └── PhotoUploader.jsx props: value(images[]), onChange(images[])
+    │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
         ├── HomePage.jsx
         ├── ConditionPage.jsx
@@ -167,6 +167,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 3. 사진마다 `getUploadSignature()`를 새로 받고 `uploadImage(blob, signature)`로 Cloudinary에 직접 올린다. form-data 항목은 `file`, `api_key`, `timestamp`, `signature`, `folder`, `allowed_formats` (값은 서명 응답 그대로)
 4. Cloudinary 응답의 `secure_url` → `url`, `public_id` → `publicId`로 바꿔 `{ url, publicId }`를 기록에 넣는다.
 5. 사진 파일을 우리 서버(`/api/records`)로 보내지 않는다.
+6. 올리는 동안 `onBusyChange(true)`로 알리고, 앨범 폼은 그동안 저장 버튼을 잠근다(올리는 중에 저장하면 그 사진이 앨범에서 빠진다).
 
 **썸네일 `thumbUrl(url, width = 400)`**: 주소에 `/image/upload/`가 있으면(Cloudinary) 그 뒤에 `w_<width>,c_fill,q_auto,f_auto/`를 넣는다. 아니면(TourAPI 사진) 그대로 돌려준다. `null`이면 기본 이미지를 보여준다.
 
