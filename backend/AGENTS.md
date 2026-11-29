@@ -12,7 +12,7 @@
 
 Express 서버, 로그인(JWT), `docs/api.md`의 API 전부, 점수·거리·예상 비용 계산과 테스트, Cloudinary 업로드 서명, 보안 대책, 클라우드타입 배포(서브 디렉토리 `backend`, 개발·시연 서비스 2개, 4-1절).
 
-**데이터 쓰기 범위:** `users`, `records`만 쓴다. `places`, `restaurants`, `stays`는 **읽기만** 한다(DB 담당 스크립트가 씀). 서버 코드에 `Place.create`, `updateOne` 같은 쓰기 코드가 있으면 버그다.
+**데이터 쓰기 범위:** 원본은 `db/schema.md` 2-1절. `users`·`records`는 회원 API와 관리자 API, `places`·`restaurants`·`stays`·`blogLinks`는 **관리자 API(`requireAdmin`)에서만** 쓴다. 관리자 라우트 밖에서 `Place.create`·`updateOne` 같은 쓰기 코드가 있으면 버그다. `users.role`은 어디서도 바꾸지 않는다(DB 스크립트 몫).
 
 ## 1-1. 발급·가입 (1일차, 백엔드 담당)
 
@@ -87,7 +87,7 @@ backend/
 2. `cors({ origin })`: `CLIENT_URL`을 쉼표로 나눈 목록에 있거나, `CLIENT_URL_PATTERN`(있을 때만) 정규식에 맞는 주소만 허용
 3. `express.json({ limit: '100kb' })`
 4. `app.set('trust proxy', 1)` (클라우드타입 프록시 뒤에서도 사용자 실제 IP로 로그인 시도 제한을 세기 위해)
-5. 라우터: `/api/auth`(앞에 `authLimiter`), `/api/places`, `/api/records`, `/api/uploads`
+5. 라우터: `/api/health`, `/api/auth`(앞에 `authLimiter`), `/api/places`, `/api/records`, `/api/uploads`, `/api/admin`
 6. `notFound` → `errorHandler` (항상 마지막)
 
 `connectDB()`: 서버가 켜질 때 `src/index.js`에서 한 번 연결한 뒤 `listen` 한다. 연결에 실패하면 로그를 남기고 프로세스를 끝내서(클라우드타입이 다시 띄움) 반쯤 켜진 서버가 되지 않게 한다. 테스트는 `app.js`의 순수 함수만 쓰므로 DB 연결이 필요 없다.
@@ -140,7 +140,8 @@ export async function connectDB() {
 
 **모델:** `db/schema.md` "2. 컬렉션" 표를 그대로 옮긴다.
 - 모든 스키마에 `{ collection: '<schema.md의 이름>', timestamps: true }`를 **명시**한다(Mongoose 자동 복수형에 맡기지 않음).
-- `places`·`restaurants`·`stays`는 `_id: { type: String }`. `users`·`records`는 기본 ObjectId.
+- `places`·`restaurants`·`stays`는 `_id: { type: String }`. `users`·`records`·`blogLinks`는 기본 ObjectId.
+- 컬렉션 이름은 모델마다 `collection` 옵션으로 schema.md와 똑같이 적는다(특히 `BlogLink` → `collection: 'blogLinks'`. 안 적으면 Mongoose가 `bloglinks`로 만든다).
 - `User.passwordHash`는 `select: false`. 로그인 때만 `.select('+passwordHash')`.
 - 코드 값 필드는 `enum: Object.keys(PURPOSES)`처럼 `constants/codes.js`에서 가져온다.
 - 인덱스는 `schema.md`에 적힌 것만 모델에 선언한다.
@@ -163,11 +164,11 @@ export async function connectDB() {
 
 - 가입: 이메일은 `trim().toLowerCase()`, 비밀번호는 `bcryptjs.hash(password, 10)`, `agreedAt = new Date()`
 - JWT: `jwt.sign({ sub: user.id, nickname }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })`
-- `requireAuth`: `Authorization: Bearer` 토큰 검증 → `req.user = { id, nickname }`. 없거나 틀리면 `ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다')`
+- `requireAuth`: `Authorization: Bearer` 토큰 검증 후 **DB에서 사용자를 다시 읽어** `req.user = { id, nickname, role }`. 토큰이 없거나 틀리거나 사용자가 지워졌으면 `ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다')`, `isBlocked`면 `ApiError(403, 'FORBIDDEN', '이용이 제한된 계정입니다')`. 예외: `DELETE /api/records/:id`는 `requireAuth({ allowBlocked: true })`로 차단돼도 통과
 - `requireAdmin`(requireAuth 뒤): DB에서 사용자를 다시 읽어 `role !== "admin"`이면 `ApiError(403, "FORBIDDEN", "관리자만 할 수 있습니다")`. 토큰 안의 값만 믿지 않는다
-- 차단: 로그인 때 `isBlocked`면 403 `FORBIDDEN` "이용이 제한된 계정입니다". 앨범 쓰기도 매번 확인
+- 차단: 로그인 때 `isBlocked`면 403 `FORBIDDEN` "이용이 제한된 계정입니다"(비밀번호가 맞을 때만 알려 줌, 틀리면 `INVALID_CREDENTIALS`)
 - `toUser`는 `role`을 포함한다(화면이 관리자 메뉴를 보여 주는 데 씀)
-- `optionalAuth`: 토큰이 맞으면 `req.user`, 없거나 틀리면 `req.user = null`로 두고 계속 진행(오류 내지 않음). 화면은 로그인 "선택" API에도 토큰을 항상 붙인다.
+- `optionalAuth`: 토큰이 맞고 차단되지 않았으면 `req.user`, 아니면 `req.user = null`로 두고 계속 진행(오류 내지 않음). 화면은 로그인 "선택" API에도 토큰을 항상 붙인다.
 - 로그인 실패는 이메일이 없든 비밀번호가 틀리든 똑같이 `ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다')`
 - `authLimiter`: `/api/auth`에 15분당 IP별 20회. 초과 시 `TOO_MANY_REQUESTS`. (`trust proxy`가 있어야 사용자별 IP로 센다. 서버가 재시작되면 기록이 초기화되는 기본 방어용)
 
@@ -184,29 +185,33 @@ export class ApiError extends Error { constructor(status, code, message) { super
 
 ## 7. 라우트별 동작 (`docs/api.md`와 함께 본다)
 
+라우트 선언 순서: `records.js`는 `/me`·`/public`을 `/:id`보다, `places.js`는 `/recommend`·`/search`를 `/:id`보다 **먼저** 선언한다(뒤에 두면 `me`를 id로 읽어 404가 난다).
+
 누가 무엇을 만들고·읽고·고치고·지우는지의 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)"다. 권한은 화면이 아니라 서버에서 매번 확인한다.
 
 | 라우트 | 미들웨어 | 동작 |
 | --- | --- | --- |
-| `POST /api/auth/signup` | validate | 7절 검증 → User 생성 → `{ token, user }` 201 |
+| `POST /api/auth/signup` | validate | 8절 검증 → User 생성(`role: "user"`, `isBlocked: false`) → `{ token, user }` 201 |
 | `POST /api/auth/login` | validate | 이메일로 찾기(`+passwordHash`) → `bcryptjs.compare` → `{ token, user }` |
 | `GET /api/auth/me` | requireAuth | `{ user }`. 사용자가 지워졌으면 401 |
-| `GET /api/places/recommend` | optionalAuth, validate | 모든 places를 읽어(최대 132곳 정도라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records `placeId` 목록으로 `visited` 표시·제외 |
-| `GET /api/places/:id` | optionalAuth | place 없으면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 거리 계산·정렬, 다른 places 중 직선거리 50km 이내 가까운 순 최대 3곳으로 `nearby`(없으면 `[]`), `estimateCost`, 공개 records 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
+| `GET /api/places/recommend` | optionalAuth, validate | `isHidden: false`인 places를 모두 읽어(최대 132곳 정도라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records 중 `placeId`가 있는 것으로 `visited` 표시·제외 |
+| `GET /api/places/search` | validate | `q`를 정규식 특수문자 이스케이프 후 이름 부분 일치(대소문자 무시), `isHidden: false`, 이름순 최대 20. **`/:id`보다 먼저 선언** |
+| `GET /api/places/:id` | optionalAuth | place가 없거나 숨김이면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 `isHidden` 빼고 거리 계산·정렬, 각각 `blogLinks` 최신 3개, 다른 places(숨김 제외) 중 직선거리 50km 이내 가까운 순 최대 3곳으로 `nearby`(없으면 `[]`), 숨김을 뺀 맛집·숙소로 `estimateCost`, 이 여행지의 추천 글(`isPublic && !isHiddenByAdmin`, 차단 회원 제외) 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
 | `GET /api/records/me` | requireAuth | 내 records를 `visitedAt` 내림차순, 각 기록에 `place: { id, name, region, image }` |
 | `POST /api/records` | requireAuth, writeLimiter, validate | 차단 사용자 403. `placeId`가 있으면 places에 있고 숨기지 않았는지 확인(없으면 404) 후 `placeName`·`region` 채움, 없으면 둘 다 필수. `userId = req.user.id`로 생성 → 201 |
 | `PUT /api/records/:id` | requireAuth, validate | 앨범 없으면 404, `record.userId`가 내가 아니면 403 `FORBIDDEN`. `userId`·`isHiddenByAdmin`은 바꾸지 않고, 보낸 필드만 반영(`placeId`를 바꾸면 `placeName`·`region` 다시 채움) |
 | `DELETE /api/records/:id` | requireAuth | 404/403 확인 후 삭제 → `{ id }`. (Cloudinary 사진 삭제는 하지 않음, 시간 남으면) |
 | `POST /api/uploads/signature` | requireAuth | 아래 |
 | `GET /api/records/public` | optionalAuth | 추천 글(`isPublic && !isHiddenByAdmin`) 최신순 20개씩, 쿼리 `region`·`page`, 작성자 닉네임 |
-| `GET /api/records/:id` | optionalAuth | 본인이면 Record, 남의 것은 추천 글일 때만 Review, 아니면 404(비공개를 403으로 알려 주지 않음) |
-| `/api/admin/...` | requireAuth, requireAdmin, validate | `docs/api.md` 4절. 여행지·맛집·숙소는 지우지 않고 `isHidden`. 새 manual id는 같은 지역의 가장 큰 번호 + 1 |
+| `GET /api/records/:id` | optionalAuth | 본인이면 Record, 남의 것은 추천 글일 때만 Review(관리자는 숨긴 공개 앨범도), 아니면 404(비공개를 403으로 알려 주지 않음). id가 ObjectId가 아니면 404 |
+| `/api/admin/...` | requireAuth, requireAdmin, validate | `docs/api.md` 4절 그대로(함수·요청·응답). 여행지·맛집·숙소는 지우지 않고 `isHidden`. 새 manual id는 `manual-<지역>-<두 자리>`, 같은 지역 번호를 숫자로 읽어 최대 + 1(99 초과 400) |
 | (공통) | | 추천·상세·인접 여행지에서 `isHidden: true` 제외, 숨긴 여행지 상세는 404, 상세의 `reviews`는 그 여행지의 추천 글, 맛집·숙소 `blogLinks`는 최신 3개. 앨범의 `placeId`가 있으면 `placeName`·`region`을 서버가 그 여행지 값으로 채움 |
 
 업로드 서명:
 ```js
 const timestamp = Math.round(Date.now() / 1000);
 const params = { timestamp, folder: 'travel-guide/records', allowed_formats: 'jpg,png,webp' };
+// 용량(5MB)은 서명으로 막지 못한다. 화면이 압축 후 5MB 넘으면 막고, 서버는 저장할 때 주소 형식만 검사한다
 const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET);
 // 응답: { cloudName, apiKey, timestamp, signature, folder: params.folder, allowedFormats: params.allowed_formats }
 ```
@@ -228,7 +233,7 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 | purpose | `isCode(PURPOSES, v)` |
 | companion | 없거나 `isCode(COMPANIONS, v)` |
 | agreed | `=== true` |
-| placeId | 없거나 `null` 또는 문자열 1~50자. `null`이면 placeName(공백 제거 후 2~50자)·region(`isCode(REGIONS)`) 필수 |
+| placeId | 키가 없거나 `null`이면 직접 입력(placeName 공백 제거 후 2~50자·region `isCode(REGIONS)` 필수), 문자열이면 1~50자이고 places에 있는 숨기지 않은 여행지 |
 | title | 문자열, 50자 이하(없으면 `""`) |
 | visitedAt | `/^\d{4}-\d{2}-\d{2}$/`, 실제 있는 날짜, `todayKst()`보다 늦으면 거부 |
 | rating | 정수 1~5 |
@@ -288,7 +293,7 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 | --- | --- |
 | 1 | `npm run dev`로 `GET /api/health` → `{ data: { ok: true } }`(배포 확인용), 빈 서버를 클라우드타입 `travel-api-dev`에 배포해 `/api/health` 응답 확인(Node 24 선택 가능 여부, 자동 배포 여부 확인), Atlas 연결 확인, `docs/api.md` 확정 |
 | 2 | 모델 6개(BlogLink 포함), `utils/score.js`+테스트, `GET /api/places/recommend` 동작 |
-| 3 | `GET /api/places/:id`, 로그인 3개 API, 계산 함수 테스트 통과 → 모든 GET API 로컬 동작 |
+| 3 | `GET /api/places/:id`, 로그인 3개 API, 계산 함수 테스트 통과 → 기본 GET API(health·auth/me·추천·상세·records/me) 로컬 동작 |
 | 4 | 앨범 API 4개(직접 입력 포함), 추천 글 API 2개, 업로드 서명, 가본 곳 제외, `requireAdmin` |
 | 5 | 관리자 API(`docs/api.md` 4절), 숨김 제외 반영. 클라우드타입 `travel-api`(시연용) 배포: 환경 변수 등록(`MONGODB_URI`는 `app_prod`·travel_prod), Vercel Production 주소를 `CLIENT_URL`에. 화면 담당에게 두 서버 주소 전달 |
 | 6 | 보안 점검 체크리스트(기본계획서), `npm audit` |

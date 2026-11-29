@@ -36,7 +36,7 @@
 
 | 컬렉션 | 이 폴더 스크립트 |
 | --- | --- |
-| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기를 하지 않는다(관리자가 고친 값을 덮어씀) |
+| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기와 기존 여행지에 대한 `fetch details`를 하지 않는다(관리자가 고친 값을 덮어씀). 새 여행지만 `places.csv`에 남겨 `details` → `images` |
 | `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다. 관리자 지정(`role: "admin"`)은 `scripts/setAdmin.js`(4일차, 이메일을 받아 그 계정만 바꿈)로만 한다 |
 | `blogLinks` | 쓰지 않는다(백엔드 관리자 API만) |
 

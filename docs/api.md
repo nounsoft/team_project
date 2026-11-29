@@ -92,6 +92,7 @@
 | POST | `/api/auth/login` | - | `auth.js` → `login(body)` |
 | GET | `/api/auth/me` | 필요 | `auth.js` → `getMe()` |
 | GET | `/api/places/recommend` | 선택 | `places.js` → `getRecommendations(params)` |
+| GET | `/api/places/search?q=&region=` | - | `places.js` → `searchPlaces(params)` (앨범 만들 때 우리 여행지 고르기) |
 | GET | `/api/places/:id` | 선택 | `places.js` → `getPlace(id)` |
 | GET | `/api/records/me` | 필요 | `records.js` → `getMyRecords()` |
 | POST | `/api/records` | 필요 | `records.js` → `createRecord(body)` |
@@ -103,6 +104,14 @@
 | (관리자) | `/api/admin/...` 4절 | 관리자 | `admin.js` |
 
 "선택" = 토큰이 있으면 사용자 정보를 반영하고(가본 곳 표시·제외), 없어도 동작한다. 토큰이 잘못됐으면 없는 것처럼 처리한다.
+
+로그인 "필요" API는 서버가 매번 DB에서 사용자를 다시 읽어, 지워졌으면 401 `UNAUTHORIZED`, 차단(`isBlocked`)이면 403 `FORBIDDEN`("이용이 제한된 계정입니다")이다. 예외: 차단돼도 `DELETE /api/records/:id`(내 앨범 지우기)는 된다. 로그인 "선택" API에서 차단 회원은 로그인 안 한 것처럼 처리한다.
+
+### GET /api/places/search
+
+쿼리: `q`(필수, 공백 제거 후 1~30자, 여행지 이름에 들어 있는 글자. 정규식 특수문자는 글자 그대로 찾음), `region`(선택, `region` 코드). 숨긴 여행지는 빼고 이름순 최대 20개.
+응답 200: `{ "data": { "items": [ { "id": "126508", "name": "여행지 이름", "region": "gangwon", "image": "https://..." } ] } }`
+실패: 400(`q` 없음·30자 초과, 틀린 `region`)
 
 ### POST /api/auth/signup
 
@@ -121,7 +130,7 @@
 
 요청: `{ "email": "user@example.com", "password": "password1234" }`
 응답 200: signup과 같은 형식
-실패: 401 `INVALID_CREDENTIALS`, 429
+실패: 401 `INVALID_CREDENTIALS`, 403 `FORBIDDEN`(차단된 계정: "이용이 제한된 계정입니다"), 429
 
 ### GET /api/auth/me
 
@@ -168,7 +177,8 @@
 ```
 - `restaurants`·`stays`는 `distanceKm` 가까운 순
 - `nearby`는 PlaceSummary에 `distanceKm`가 더해진 형태, `score`는 `0`. 직선거리 50km 이내 최대 3곳이며, 없으면 `[]`
-- `reviews`는 이 여행지의 추천 글(`isPublic: true`이고 `isHiddenByAdmin: false`인 앨범), 최신순 최대 20개
+- `reviews`는 이 여행지의 추천 글(`isPublic: true`이고 `isHiddenByAdmin: false`, 차단 회원 것 제외), 최신순 최대 20개
+- `restaurants`·`stays`는 `isHidden: true`인 것을 빼고, 각 항목의 `blogLinks`는 관리자가 연결한 글 최신순 최대 3개(없으면 `[]`)
 - `cost.perPerson`은 1인 비용(입장료 + 식사 3끼), `cost.stay`는 숙소 1박 **객실** 요금(숙소 가격이 없으면 `null`). 계산 규칙은 `db/schema.md` "3. 계산 규칙"
 실패: 404 `NOT_FOUND`
 
@@ -188,7 +198,7 @@
   "images": [{ "url": "https://res.cloudinary.com/<cloudName>/image/upload/v1/travel-guide/records/abc.webp", "publicId": "travel-guide/records/abc" }],
   "isPublic": true }
 ```
-검증: `placeId`가 있으면 places에 있고 숨기지 않은 여행지(서버가 `placeName`·`region`을 채움), 없으면 `placeName` 2~50자·`region` 코드 필수. title 50자 이하, visitedAt 날짜 형식·오늘 이후 금지, rating 정수 1~5, text 3,000자 이하, images 20개 이하(각 url이 `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`로 시작하고 publicId가 `travel-guide/records/`로 시작), restaurants 5개·stays 3개 이하(각 name 1~50자, url은 null 또는 `https://` 500자 이하), isPublic boolean. 차단 사용자 403, 1시간 20건 제한(429). `expenses`는 시간 남으면 추가.
+검증: `placeId`가 문자열이면 places에 있고 숨기지 않은 여행지여야 하고(서버가 `placeName`·`region`을 채움), 키가 없거나 `null`이면 `placeName` 2~50자·`region` 코드 필수. title 50자 이하, visitedAt 날짜 형식·오늘 이후 금지, rating 정수 1~5, text 3,000자 이하, images 20개 이하(각 url이 `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`로 시작하고 publicId가 `travel-guide/records/`로 시작), restaurants 5개·stays 3개 이하(각 name 1~50자, url은 null 또는 `https://` 500자 이하), isPublic boolean. 1시간 20건 제한(429). `expenses`는 시간 남으면 추가.
 응답 201: `{ "data": { "record": { ...Record } } }`
 실패: 400, 401, 403(차단), 404(placeId가 없거나 숨긴 여행지), 429
 
@@ -219,23 +229,45 @@
 
 ### 추천 글 코너 (공개 앨범)
 
-- `GET /api/records/public?region=&page=`: 추천 글(`isPublic && !isHiddenByAdmin`) 최신순 20개씩 → `{ "data": { "items": [Review], "page": 1, "hasMore": false } }`. 우리 목록에 없는 여행지의 글도 포함
-- `GET /api/records/:id`: 본인 앨범이면 Record(비공개 포함), 남의 것이면 추천 글일 때만 Review, 아니면 404 → `{ "data": { "record": ..., "isMine": true } }`
+- `GET /api/records/public?region=&page=`: 추천 글(`isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외) 최신순 20개씩. `page` 기본 1(1 이상 정수), `region`은 없거나 `region` 코드(틀리면 400). 우리 목록에 없는 여행지의 글도 포함
+  → `{ "data": { "items": [Review], "page": 1, "hasMore": false } }`
+- `GET /api/records/:id`: 본인 앨범이면 Record(비공개 포함), 남의 것은 추천 글일 때만 Review, 관리자는 숨긴 공개 앨범도 Review로 본다. 그 밖(남의 비공개 등)은 404
+  → `{ "data": { "record": Record 또는 Review, "isMine": true } }`
 - 앨범 만들기·고치기·지우기는 3절 `POST·PUT·DELETE /api/records`
 
-### 관리자 (`/api/admin/...`, 프론트 함수는 `admin.js`)
+### 관리자 (`/api/admin/...`, 프론트 함수는 `frontend/src/api/admin.js`)
 
-| 메서드 | 주소 | 하는 일 |
-| --- | --- | --- |
-| GET | `/api/admin/places` · `/restaurants` · `/stays` | 숨긴 것 포함 전체 목록(`isHidden` 필드 포함) |
-| POST | `/api/admin/places` · `/restaurants` · `/stays` | 직접 입력으로 새로 만들기. 여행지는 schema.md places 필수 필드 + `region`, 맛집·숙소는 필수 필드 + `region`(id 생성용) + 연결할 `placeId`. id는 서버가 `manual-<지역코드>-<다음 번호>`로 만든다. 좋은 추천 글의 여행지를 공식 여행지로 올릴 때도 이것을 쓴다 |
-| PUT | `/api/admin/places/:id` · `/restaurants/:id` · `/stays/:id` | 보낸 필드만 수정(태그·소개·가격·`restaurantIds`·`stayIds`·`isHidden` 등). `_id`·`source`는 못 바꿈 |
-| GET | `/api/admin/blog-links?targetType=&targetId=` | 맛집·숙소의 블로그 링크 목록 |
-| POST | `/api/admin/blog-links` | `{ targetType: "restaurant" \| "stay", targetId, url, title }` → 201. 대상이 없으면 404, 같은 주소면 409 `DUPLICATE` |
-| DELETE | `/api/admin/blog-links/:id` | 삭제 |
-| GET | `/api/admin/records` | 공개 앨범(추천 글) 목록(`isHiddenByAdmin` 포함) |
-| PATCH | `/api/admin/records/:id` | `{ isHiddenByAdmin: true \| false }` |
-| GET | `/api/admin/users` | 회원 목록(이메일·닉네임·`role`·`isBlocked`, `passwordHash` 제외) |
-| PATCH | `/api/admin/users/:id` | `{ isBlocked: true \| false }`(자기 자신은 못 막음) |
+관리용 객체(2절 객체에 관리용 필드를 더한 것):
 
-응답은 `{ "data": ... }`, 목록은 `{ "data": { "items": [...] } }`. 각 항목 모양은 2절 공통 객체 + 관리용 필드(`isHidden`, `isHiddenByAdmin`, `isBlocked`).
+```jsonc
+// AdminPlace = GET /api/places/:id 의 place + 아래
+{ "...": "place", "restaurantIds": ["2788211"], "stayIds": ["142785"], "isHidden": false, "source": "tourapi" }
+// AdminRestaurant / AdminStay = Restaurant / Stay(distanceKm·blogLinks 없음) + 아래
+{ "...": "Restaurant 또는 Stay", "isHidden": false, "source": "manual" }
+// AdminBlogLink
+{ "id": "6752...", "targetType": "restaurant", "targetId": "2788211", "url": "https://blog.naver.com/...", "title": "블로그 글 제목", "createdAt": "2026-11-21T10:00:00.000Z" }
+// AdminRecord = Review + 아래
+{ "...": "Review", "isHiddenByAdmin": false }
+// AdminUser
+{ "id": "6750...", "email": "user@example.com", "nickname": "여행자", "ageGroup": "20s", "role": "user", "isBlocked": false, "createdAt": "2026-11-21T10:00:00.000Z" }
+```
+
+| 메서드 | 주소 | 프론트 함수 | 요청 | 응답 `data` |
+| --- | --- | --- | --- | --- |
+| GET | `/api/admin/places` | `getAdminPlaces()` | | `{ items: [AdminPlace] }`(숨긴 것 포함, 이름순) |
+| POST | `/api/admin/places` | `createAdminPlace(body)` | `{ region, name, summary, description, address, lat, lng, ages, purposes, companions, hours?, tel?, fee?, image?, images?, restaurantIds?, stayIds?, priceDate? }` | 201 `{ place: AdminPlace }` |
+| PUT | `/api/admin/places/:id` | `updateAdminPlace(id, body)` | 위 필드 중 보낸 것 + `isHidden`(`_id`·`source`·`region`은 못 바꿈) | `{ place: AdminPlace }` |
+| GET | `/api/admin/restaurants` · `/api/admin/stays` | `getAdminRestaurants()` · `getAdminStays()` | | `{ items: [AdminRestaurant] }` · `{ items: [AdminStay] }` |
+| POST | `/api/admin/restaurants` · `/api/admin/stays` | `createAdminRestaurant(body)` · `createAdminStay(body)` | `{ region, placeId?, name, address, lat, lng, menu?, priceMin?, priceMax?, tel?, image?, images? }`(숙소는 `menu` 대신 `type` 필수). `placeId`를 주면 그 여행지의 `restaurantIds`·`stayIds` 끝에 붙인다 | 201 `{ restaurant }` · `{ stay }` |
+| PUT | `/api/admin/restaurants/:id` · `/api/admin/stays/:id` | `updateAdminRestaurant(id, body)` · `updateAdminStay(id, body)` | 보낸 필드만 + `isHidden` | `{ restaurant }` · `{ stay }` |
+| GET | `/api/admin/blog-links?targetType=&targetId=` | `getAdminBlogLinks(params)` | 둘 다 필수 | `{ items: [AdminBlogLink] }`(최신순) |
+| POST | `/api/admin/blog-links` | `createAdminBlogLink(body)` | `{ targetType, targetId, url, title }` | 201 `{ blogLink: AdminBlogLink }`. 대상이 없으면 404, 같은 주소면 409 `DUPLICATE` |
+| DELETE | `/api/admin/blog-links/:id` | `deleteAdminBlogLink(id)` | | `{ id }` |
+| GET | `/api/admin/records?hidden=` | `getAdminRecords(params)` | `hidden`: 없으면 전부, `true`면 숨긴 것만 | `{ items: [AdminRecord], page, hasMore }`(공개 앨범만, 최신순 20개씩, `page` 쿼리) |
+| PATCH | `/api/admin/records/:id` | `updateAdminRecord(id, body)` | `{ isHiddenByAdmin?, placeId? }`. `placeId`는 직접 입력 앨범(`placeId: null`)을 공식 여행지에 연결할 때만(이미 연결된 앨범이면 400). 서버가 `placeName`·`region`을 그 여행지 값으로 채움 | `{ record: AdminRecord }`. 비공개 앨범은 404 |
+| GET | `/api/admin/users` | `getAdminUsers()` | | `{ items: [AdminUser] }`(가입순) |
+| PATCH | `/api/admin/users/:id` | `updateAdminUser(id, body)` | `{ isBlocked }` | `{ user: AdminUser }`. 자기 자신이면 400 `VALIDATION_ERROR` "자기 계정은 막을 수 없습니다" |
+
+- 직접 입력 id: `manual-<지역코드>-<두 자리 번호>`(예: `manual-jeju-03`, `db/scripts/lib/validate.js`와 같은 형식). 같은 컬렉션에서 같은 지역 번호를 **숫자로** 읽어 가장 큰 값 + 1. 99를 넘으면 400
+- 관리자가 만든 문서는 `source: "manual"`, `images` 기본 `[]`, `isHidden: false`
+- 검증은 `db/schema.md` 해당 컬렉션 규칙 그대로(태그 1개 이상, `priceMin <= priceMax`, `summary` 60자 이내 등)

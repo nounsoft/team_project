@@ -1,4 +1,4 @@
-// CSV 한 줄을 db/schema.md(v2) 규칙으로 검사하고 DB 문서 모양으로 바꾼다.
+// CSV 한 줄을 db/schema.md 규칙으로 검사하고 DB 문서 모양으로 바꾼다.
 // 반환: { doc, errors }. errors가 하나라도 있으면 그 파일 전체를 DB에 쓰지 않는다.
 // 빈 칸 규칙: 숫자·글자 칸은 null, 목록 칸(restaurantIds·stayIds)은 "바꾸지 않음"(doc에 넣지 않음).
 import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS, STAY_TYPES, isCode } from './codes.js';

@@ -36,7 +36,7 @@
 | 항목 | 규칙 |
 | --- | --- |
 | DB 이름 | 개발용 `travel_dev`, 시연용 `travel_prod`. 접속 주소(`MONGODB_URI`)의 경로에 DB 이름을 넣는다. 예: `mongodb+srv://USER:PASS@CLUSTER/travel_dev?retryWrites=true&w=majority` |
-| 컬렉션 이름 | 소문자 복수형: `users`, `places`, `restaurants`, `stays`, `records` |
+| 컬렉션 이름 | 복수형: `users`, `places`, `restaurants`, `stays`, `records`, `blogLinks`(두 단어라 camelCase. Mongoose 모델에 `collection: 'blogLinks'`를 꼭 적는다. 안 적으면 `bloglinks`로 만들어짐) |
 | 필드 이름 | camelCase 영어 (`priceMin`, `isPublic`). 한글 필드 이름 금지 |
 | 태그·지역·유형 값 | 아래 "4. 코드 값" 표의 **영문 코드**만 저장한다. 한글 표시는 화면에서만 바꾼다 |
 | 금액 | 원 단위 정수. 0 = 무료, `null` = 정보 없음 |
@@ -177,10 +177,11 @@
 | --- | --- | --- | --- | --- |
 | `users` | 회원가입(누구나). 시연 계정은 DB 스크립트 | 본인(`/me`), 관리자(목록) | 본인 정보 수정은 하지 않음. 관리자는 `isBlocked`만. `role`은 DB 스크립트만 | 하지 않음 |
 | `places`·`restaurants`·`stays` | DB 스크립트(TourAPI·CSV), 관리자(직접 입력, `manual-<지역코드>-<번호>` id, `source: "manual"`) | 누구나(`isHidden: false`만), 관리자(숨긴 것 포함) | DB 스크립트, 관리자 | 지우지 않는다. 관리자가 `isHidden: true`로 숨김(기록이 `placeId`를 가리키므로) |
-| `records`(앨범) | 로그인 사용자(차단 안 된) | 본인(비공개 포함), 누구나(`isPublic && !isHiddenByAdmin` = 추천 글), 관리자(전부) | 본인(내용·공개 여부), 관리자(`isHiddenByAdmin`만) | 본인 |
+| `records`(앨범) | 로그인 사용자(차단 안 된) | 본인(비공개 포함), 누구나(추천 글 = `isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외), 관리자(공개 앨범 전부, 숨긴 것 포함. 비공개는 못 봄) | 본인(내용·공개 여부, 차단되면 못 고침), 관리자(`isHiddenByAdmin`, 직접 입력 앨범을 공식 여행지에 연결하는 `placeId`) | 본인(차단돼도 가능) |
 | `blogLinks` | 관리자 | 누구나 | 하지 않음(지우고 다시 만듦) | 관리자 |
 
-- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오면 관리자가 고친 값(태그·소개·가격)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가(TourAPI 상세·사진 받기)에만 쓴다.
+- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오거나 `fetch details`를 기존 여행지에 다시 돌리면 관리자가 고친 값(태그·소개·가격)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가에만 쓴다(`places.csv`에 새 행만 남기고 `details`, 그다음 `images`).
+- 차단(`isBlocked: true`)된 회원은 로그인·로그인이 필요한 모든 요청이 403이다(자기 앨범 삭제만 예외). 숨긴(`isHidden`) 맛집·숙소는 상세 목록과 예상 비용 계산에서 뺀다.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)
 

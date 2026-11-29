@@ -10,7 +10,7 @@
 
 ## 1. 맡은 일
 
-화면 11개(앨범·추천 글·관리자 포함), 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
+화면 10개(앨범·추천 글·관리자 포함), 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
 4일차부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
 
 ## 1-1. 발급·가입 (1일차, 프론트 담당)
@@ -60,12 +60,14 @@ frontend/
     ├── api/
     │   ├── client.js     공통 요청 함수 (5절)
     │   ├── auth.js       signup, login, getMe
-    │   ├── places.js     getRecommendations, getPlace
-    │   └── records.js    getMyRecords, createRecord, updateRecord, deleteRecord, getUploadSignature, uploadImage
+    │   ├── places.js     getRecommendations, searchPlaces, getPlace
+    │   ├── records.js    getMyRecords, getStories, getRecord, createRecord, updateRecord, deleteRecord, getUploadSignature, uploadImage
+    │   └── admin.js      docs/api.md 4절 "프론트 함수" 열 그대로(getAdminPlaces 등 15개)
     ├── mocks/            가짜 응답. docs/api.md 예시와 필드 이름까지 같게
     │   ├── auth.js
     │   ├── places.js
-    │   └── records.js
+    │   ├── records.js
+    │   └── admin.js
     ├── hooks/
     │   └── useAuth.js    AuthProvider + useAuth (6절)
     ├── utils/
@@ -110,7 +112,7 @@ frontend/
 | `/records/:recordId/edit` | RecordFormPage (수정) | 필요 | `getMyRecords()`에서 해당 기록을 찾아 채움 |
 | `/login` | LoginPage | - | 쿼리 `redirect`(기본 `/`). 로그인·가입 탭 |
 | `/mypage` | MyPage | 필요 | `getMyRecords()`. "앨범 만들기" → `/records/new` |
-| `/records/new` | RecordFormPage (새 앨범, 여행지 직접 입력) | 필요 | 우리 여행지를 검색해 고르거나 이름·지역 직접 입력 |
+| `/records/new` | RecordFormPage (새 앨범) | 필요 | 여행지 이름을 입력하면 `searchPlaces({ q, region })`로 우리 여행지를 골라 `placeId`를 넣고, "목록에 없어요"를 누르면 `placeName`·`region` 직접 입력(`placeId: null`) |
 | `/stories` | StoryListPage | - | 쿼리 `region`, `page` → `getStories` |
 | `/records/:id` | RecordDetailPage | - | `getRecord(id)`. 본인 것이면 수정·삭제·공개 전환 버튼 |
 | `/admin` | AdminPage | 관리자 | `user.role !== 'admin'`이면 홈으로. 헤더의 "관리자" 메뉴도 관리자에게만 보임 |
@@ -178,7 +180,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 - 금액: `formatWon(n)` → `"12,000원"`, `null`이면 `"정보 없음"`
 - 예상 비용은 두 줄로 나눠 보여준다: `"1인 약 2.7만~3.9만 원 (입장료 + 식사 3끼)"`, `"숙소 1박 8만~15만 원 (객실 요금)"`, 그 아래 `"교통비 제외 · 2026-12-01 기준"`. `cost.stay`가 `null`이면 숙소 줄 대신 "숙소 가격 정보 없음". `cost.missing`에 `fee`·`food`가 있으면 "입장료(또는 식사) 가격 정보가 없어 제외" 안내를 붙인다.
 - 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`), "블로그 후기 검색" 버튼(`naverBlogUrl`), 관리자가 연결한 `blogLinks`(제목 링크, 최대 3개).
-- 앨범의 주변 맛집·숙소(`PlaceLinkList`): 이름을 보여주고 `url`이 있으면 링크, 없으면 `naverBlogUrl(name, region)`으로 검색 링크. 앨범 폼에서는 이름 + 주소 입력 줄을 맛집 5개·숙소 3개까지 추가·삭제
+- 앨범의 주변 맛집·숙소(`PlaceLinkList`): 이름을 보여주고 `url`이 있으면 링크, 없으면 `naverBlogUrl(name, region)`으로 검색 링크. 앨범 폼에서는 "이름(필수) + 블로그·지도 주소(`url`, 선택, `https://`로 시작)" 입력 줄을 맛집 5개·숙소 3개까지 추가·삭제(도로명 주소 칸은 없음)
 - 앨범 폼: 우리 여행지에서 왔으면(`/places/:id/record`) 여행지를 고정해 보여주고, `/records/new`면 여행지 검색 또는 "목록에 없어요 → 이름·지역 직접 입력". 공개 여부 옆에 "공개하면 추천 글로 모두에게 보입니다" 안내
 - 여행지 상세·맛집·숙소 사진: `[image, ...images]`(null 제외)를 넘겨 보는 사진 목록으로 보여준다. TourAPI 사진은 자르거나 바꾸지 않는다(저작권 제3유형은 변경 금지).
 - 앨범 이야기·추천 글은 `{text}`로만 출력한다.

@@ -86,7 +86,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | 1일차 저녁 | `docs/api.md`, `db/schema.md`, 세 곳의 `codes.js` 확정 | 3명 함께 |
 | 1~3일차 | 프론트는 `VITE_USE_MOCK=true`로 가짜 응답(`frontend/src/mocks/`)을 써서 작업 | 프론트 |
 | 2일차 저녁 | `travel_dev`에 여행지 최소 5곳(태그 포함)이 들어 있음 | DB |
-| 3일차 저녁 | 로컬 서버에서 `docs/api.md`의 모든 GET API가 동작 | 백엔드 |
+| 3일차 저녁 | 로컬 서버에서 `docs/api.md` 3절의 기본 GET API(health·auth/me·추천·상세·records/me)가 동작. 추천 글·검색 GET은 4일차, 관리자 GET은 5일차 | 백엔드 |
 | 3일차 저녁 | `frontend/src/hooks/useAuth.js`가 4일차 DB 담당이 쓸 수 있게 완성 | 프론트 |
 | 4일차부터 | 프론트는 `VITE_USE_MOCK=false`로 실제 서버에 연결 | 프론트 |
 
@@ -105,7 +105,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | JSON·DB 필드 | camelCase 영어 | `priceMin`, `isPublic`, `visitedAt` |
 | 코드 값 | `db/schema.md`의 영문 코드만. 한글은 화면 표시에서만 | `purpose: "photo"` (O), `"사진·감성"` (X) |
 | id | API에서는 문자열 `id`. `_id`는 백엔드·DB 코드 안에서만 | |
-| 컬렉션 | 소문자 복수형 | `places`, `records` |
+| 컬렉션 | 복수형(한 단어는 소문자, 두 단어는 camelCase) | `places`, `records`, `blogLinks` |
 | React 컴포넌트·페이지 파일 | PascalCase `.jsx` | `PlaceCard.jsx`, `ResultPage.jsx` |
 | 그 밖의 JS 파일 | camelCase `.js` | `client.js`, `score.js`, `fetchTourApi.js` |
 | 환경 변수 | 대문자 스네이크. 화면 쪽은 `VITE_`로 시작 | `MONGODB_URI`, `VITE_API_URL` |
