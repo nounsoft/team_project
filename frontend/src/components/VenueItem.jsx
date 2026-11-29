@@ -28,7 +28,7 @@ export default function VenueItem({ venue, region, detail, priceLabel }) {
           src={thumbUrl(venue.image, 160)}
           alt={venue.name}
           loading="lazy"
-          className="size-20 shrink-0 rounded-lg bg-gray-100 object-cover"
+          className="size-20 shrink-0 rounded-lg bg-gray-100 object-contain"
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">

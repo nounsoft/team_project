@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import * as api from '../../api/admin.js';
 import { errorMessage } from '../../api/client.js';
-import { REGIONS } from '../../constants/codes.js';
+import { REGIONS, SOURCES } from '../../constants/codes.js';
 import { useApi } from '../../hooks/useApi.js';
 import ErrorMessage from '../ErrorMessage.jsx';
 import Loading from '../Loading.jsx';
@@ -121,7 +121,8 @@ export default function VenuesTab() {
                   </p>
                   <p className="truncate text-xs text-gray-500">
                     {item.id}
-                    {item.region && ` · ${REGIONS[item.region]}`} · {item.source}
+                    {item.region && ` · ${REGIONS[item.region]}`} ·{' '}
+                    {SOURCES[item.source] ?? item.source}
                   </p>
                 </div>
                 <div className="flex gap-2">

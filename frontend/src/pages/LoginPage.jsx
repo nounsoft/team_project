@@ -15,7 +15,8 @@ function safeRedirect(value) {
 
 // 입력 검증은 docs/api.md POST /api/auth/signup과 같은 기준(서버가 다시 검사한다)
 function validate(mode, form) {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email) || form.email.length > 100) {
+  const email = form.email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 100) {
     return '이메일 형식을 확인해 주세요';
   }
   if (mode === 'login') return form.password ? '' : '비밀번호를 입력해 주세요';

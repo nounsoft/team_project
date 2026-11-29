@@ -82,15 +82,17 @@ function estimateCost(place, restaurants, stays) {
   const fee = place.fee ?? (missing.push('fee'), 0);
   const mins = restaurants.map((r) => r.priceMin).filter((n) => n != null);
   const maxs = restaurants.map((r) => r.priceMax).filter((n) => n != null);
-  if (!mins.length && !maxs.length) missing.push('food');
+  const hasFood = mins.length || maxs.length;
+  if (!hasFood) missing.push('food');
   const stayMins = stays.map((s) => s.priceMin).filter((n) => n != null);
   const stayMaxs = stays.map((s) => s.priceMax).filter((n) => n != null);
   const hasStay = stayMins.length || stayMaxs.length;
   if (!hasStay) missing.push('stay');
+  // priceMin·priceMax 중 한쪽만 있으면 남은 값으로 대체해 min <= max를 유지한다(db/schema.md 3절)
   return {
     perPerson: {
-      min: fee + (mins.length ? Math.min(...mins) * 3 : 0),
-      max: fee + (maxs.length ? Math.max(...maxs) * 3 : 0),
+      min: fee + (hasFood ? (mins.length ? Math.min(...mins) : Math.min(...maxs)) * 3 : 0),
+      max: fee + (hasFood ? (maxs.length ? Math.max(...maxs) : Math.max(...mins)) * 3 : 0),
     },
     stay: hasStay
       ? {

@@ -106,7 +106,7 @@ frontend/
 | --- | --- | --- | --- |
 | `/` | HomePage | - | "추천 받기" → `/conditions` |
 | `/conditions` | ConditionPage | - | 연령대·목적 필수, 동행 선택. 로그인했으면 `user.ageGroup`을 연령대 기본값으로 미리 선택. 제출 → `/results?age=20s&purpose=photo&companion=couple` |
-| `/results` | ResultPage | - | 쿼리 `age`, `purpose`, `companion`, `includeVisited`를 그대로 `getRecommendations`에 넘김. 필수 값이 없으면 `/conditions`로 |
+| `/results` | ResultPage | - | 쿼리 `age`, `purpose`, `companion`, `includeVisited`를 그대로 `getRecommendations`에 넘김. 필수 값이 없으면 API를 호출하지 않고 `/conditions`로 |
 | `/places/:id` | PlaceDetailPage | - | `getPlace(id)` |
 | `/places/:id/record` | RecordFormPage (새 기록) | 필요 | 저장 후 `/places/:id` |
 | `/records/:recordId/edit` | RecordFormPage (수정) | 필요 | `getMyRecords()`에서 해당 기록을 찾아 채움 |
@@ -154,7 +154,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 ```
 
 - 토큰 저장 키: `travelGuide.token` (다른 이름 금지)
-- 로그인 성공 후 `redirect` 쿼리 주소로 이동한다.
+- 로그인 성공 후 `redirect` 쿼리 주소로 이동한다. 이메일은 앞뒤 공백을 제거(`trim()`)한 뒤 검증·전송한다.
 - 상세 화면의 "다녀왔어요": 로그인했으면 `/places/:id/record`, 아니면 `/login?redirect=/places/:id/record`
 
 ## 7. 사진, 링크, 표시 규칙
