@@ -1,11 +1,15 @@
-import { Routes, Route, Link } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
+import RequireAuth from './components/RequireAuth.jsx';
+import ConditionPage from './pages/ConditionPage.jsx';
 import HomePage from './pages/HomePage.jsx';
-
-// shortcut: 아직 안 만든 화면은 이름만 보여준다. 페이지 파일을 만들 때마다 하나씩 바꾼다
-function Todo({ name }) {
-  return <p className="py-16 text-center text-gray-500">{name} 화면 준비 중</p>;
-}
+import LoginPage from './pages/LoginPage.jsx';
+import MyPage from './pages/MyPage.jsx';
+import PlaceDetailPage from './pages/PlaceDetailPage.jsx';
+import RecordDetailPage from './pages/RecordDetailPage.jsx';
+import RecordFormPage from './pages/RecordFormPage.jsx';
+import ResultPage from './pages/ResultPage.jsx';
+import StoryListPage from './pages/StoryListPage.jsx';
 
 function NotFound() {
   return (
@@ -18,22 +22,28 @@ function NotFound() {
   );
 }
 
+const auth = (page) => <RequireAuth>{page}</RequireAuth>;
+
+// 주소·쿼리 이름은 frontend/AGENTS.md 4절 그대로
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
         <Route path="/" element={<HomePage />} />
-        <Route path="/conditions" element={<Todo name="조건 선택" />} />
-        <Route path="/results" element={<Todo name="추천 결과" />} />
-        <Route path="/places/:id" element={<Todo name="여행지 상세" />} />
-        <Route path="/places/:id/record" element={<Todo name="앨범 만들기" />} />
-        <Route path="/records/new" element={<Todo name="앨범 만들기" />} />
-        <Route path="/records/:recordId/edit" element={<Todo name="앨범 수정" />} />
-        <Route path="/records/:id" element={<Todo name="앨범 보기" />} />
-        <Route path="/login" element={<Todo name="로그인" />} />
-        <Route path="/mypage" element={<Todo name="마이페이지" />} />
-        <Route path="/stories" element={<Todo name="추천 글" />} />
-        <Route path="/admin" element={<Todo name="관리자" />} />
+        <Route path="/conditions" element={<ConditionPage />} />
+        <Route path="/results" element={<ResultPage />} />
+        <Route path="/places/:id" element={<PlaceDetailPage />} />
+        <Route path="/places/:id/record" element={auth(<RecordFormPage />)} />
+        <Route path="/records/new" element={auth(<RecordFormPage />)} />
+        <Route path="/records/:recordId/edit" element={auth(<RecordFormPage />)} />
+        <Route path="/records/:id" element={<RecordDetailPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/mypage" element={auth(<MyPage />)} />
+        <Route path="/stories" element={<StoryListPage />} />
+        <Route
+          path="/admin"
+          element={<p className="py-16 text-center text-gray-500">관리자 화면 준비 중</p>}
+        />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
