@@ -64,12 +64,12 @@ backend/
 │   ├── db.js           connectDB() (4절)
 │   ├── constants/
 │   │   └── codes.js    db/schema.md "codes.js 원본"을 그대로 복사 (직접 수정 금지)
-│   ├── models/         User.js, Place.js, Restaurant.js, Stay.js, Record.js (5절)
-│   ├── routes/         auth.js, places.js, records.js, uploads.js (7절)
+│   ├── models/         User.js, Place.js, Restaurant.js, Stay.js, Record.js, BlogLink.js, Post.js (5절)
+│   ├── routes/         auth.js, places.js, records.js, uploads.js, posts.js, blogLinks.js, admin.js (7절)
 │   ├── middleware/
-│   │   ├── auth.js     requireAuth, optionalAuth (6절)
+│   │   ├── auth.js     requireAuth, optionalAuth, requireAdmin (6절)
 │   │   ├── validate.js 검증 함수 (8절)
-│   │   └── rateLimit.js authLimiter
+│   │   └── rateLimit.js authLimiter, writeLimiter(소개 글·블로그 링크 1시간 20건)
 │   └── utils/
 │       ├── errors.js   ApiError, notFound, errorHandler (6절)
 │       ├── serialize.js toUser, toPlaceSummary, toPlaceDetail, toRestaurant, toStay, toRecord, toReview (5절)
@@ -164,6 +164,9 @@ export async function connectDB() {
 - 가입: 이메일은 `trim().toLowerCase()`, 비밀번호는 `bcryptjs.hash(password, 10)`, `agreedAt = new Date()`
 - JWT: `jwt.sign({ sub: user.id, nickname }, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN })`
 - `requireAuth`: `Authorization: Bearer` 토큰 검증 → `req.user = { id, nickname }`. 없거나 틀리면 `ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다')`
+- `requireAdmin`(requireAuth 뒤): DB에서 사용자를 다시 읽어 `role !== "admin"`이면 `ApiError(403, "FORBIDDEN", "관리자만 할 수 있습니다")`. 토큰 안의 값만 믿지 않는다
+- 차단: 로그인 때 `isBlocked`면 403 `FORBIDDEN` "이용이 제한된 계정입니다". 글쓰기(기록·소개 글·블로그 링크)도 매번 확인
+- `toUser`는 `role`을 포함한다(화면이 관리자 메뉴를 보여 주는 데 씀)
 - `optionalAuth`: 토큰이 맞으면 `req.user`, 없거나 틀리면 `req.user = null`로 두고 계속 진행(오류 내지 않음). 화면은 로그인 "선택" API에도 토큰을 항상 붙인다.
 - 로그인 실패는 이메일이 없든 비밀번호가 틀리든 똑같이 `ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다')`
 - `authLimiter`: `/api/auth`에 15분당 IP별 20회. 초과 시 `TOO_MANY_REQUESTS`. (`trust proxy`가 있어야 사용자별 IP로 센다. 서버가 재시작되면 기록이 초기화되는 기본 방어용)
@@ -172,13 +175,16 @@ export async function connectDB() {
 ```js
 export class ApiError extends Error { constructor(status, code, message) { super(message); this.status = status; this.code = code; } }
 // errorHandler: ApiError → { error: { code, message } }
-//               Mongo 중복 키(err.code === 11000, email) → 409 EMAIL_TAKEN '이미 가입된 이메일입니다'
+//               Mongo 중복 키(err.code === 11000): email → 409 EMAIL_TAKEN '이미 가입된 이메일입니다',
+//                 blogLinks → 409 DUPLICATE '이미 등록된 글입니다'
 //               Mongoose CastError → 404 NOT_FOUND
 //               그 밖 → 500 SERVER_ERROR '잠시 후 다시 시도해 주세요' (서버 로그에만 err 출력, 응답에 stack 금지)
 ```
 라우트 핸들러는 `async`로 쓰고 오류는 `throw`만 한다. Express 5가 자동으로 `errorHandler`로 넘긴다(`try/catch`로 감싸 `next(err)` 할 필요 없음).
 
 ## 7. 라우트별 동작 (`docs/api.md`와 함께 본다)
+
+누가 무엇을 만들고·읽고·고치고·지우는지의 원본은 `db/schema.md` "2-1. 누가 무엇을 쓰나(CRUD)"다. 권한은 화면이 아니라 서버에서 매번 확인한다.
 
 | 라우트 | 미들웨어 | 동작 |
 | --- | --- | --- |
@@ -191,7 +197,13 @@ export class ApiError extends Error { constructor(status, code, message) { super
 | `POST /api/records` | requireAuth, validate | placeId가 places에 없으면 404. `userId = req.user.id`로 생성 → 201 |
 | `PUT /api/records/:id` | requireAuth, validate | 기록 없으면 404, `record.userId`가 내가 아니면 403 `FORBIDDEN`. `placeId`·`userId`는 바꾸지 않고, 보낸 필드만 반영 |
 | `DELETE /api/records/:id` | requireAuth | 404/403 확인 후 삭제 → `{ id }`. (Cloudinary 사진 삭제는 하지 않음, 시간 남으면) |
-| `POST /api/uploads/signature` | requireAuth | 아래 |
+| `POST /api/uploads/signature` | requireAuth | 아래. 본문 `kind`(`records`·`posts`, 기본 `records`)로 `folder: 'travel-guide/<kind>'` |
+| `GET /api/posts`, `GET /api/posts/:id` | optionalAuth | `isHidden: false`만(작성자·관리자는 숨긴 글도), 작성자 닉네임, `isMine` |
+| `GET /api/posts/me` | requireAuth | 내 글 전부 |
+| `POST·PUT·DELETE /api/posts` | requireAuth, writeLimiter, validate | 차단 사용자 403. 수정은 본인만, 삭제는 본인 또는 관리자 |
+| `POST /api/blog-links` | requireAuth, writeLimiter, validate | 대상이 없거나 숨겨졌으면 404, 중복 409 `DUPLICATE`. 관리자면 `approved`, 아니면 `pending` |
+| `/api/admin/...` | requireAuth, requireAdmin, validate | `docs/api.md` 4절. 여행지·맛집·숙소는 지우지 않고 `isHidden`. 새 manual id는 같은 지역의 가장 큰 번호 + 1 |
+| (공통) | | 추천·상세·인접 여행지에서 `isHidden: true` 제외, 숨긴 여행지 상세는 404, 후기는 `isPublic && !isHiddenByAdmin`, 맛집·숙소 `blogLinks`는 `approved` 최신 3개 |
 
 업로드 서명:
 ```js
@@ -224,6 +236,9 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 | text | 문자열, 1,000자 이하(없으면 `""`) |
 | images | 배열, 5개 이하, 각 항목 `url`이 `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/`로 시작, `publicId`가 `travel-guide/records/`로 시작 |
 | isPublic | boolean |
+| post title·placeName | 공백 제거 후 2~50자 / text 1~3,000자 / region `isCode(REGIONS)` / placeId 없거나 places에 있음 / images는 위와 같되 `travel-guide/posts/` |
+| blogLink | targetType `isCode(LINK_TARGETS)`, url `https://`로 시작·500자 이하, title 1~100자 |
+| 관리자 수정 | `isHidden`·`isHiddenByAdmin`·`isBlocked`는 boolean, `status`는 `approved`·`rejected`, 여행지 태그·가격은 schema.md 규칙 그대로 |
 
 ## 9. 계산 함수 (`db/schema.md` "3. 계산 규칙"과 똑같이)
 
@@ -256,10 +271,12 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 - `estimateCost`: 정상(`perPerson`·`stay` 모두 값), 숙소 가격 없음 → `stay: null`·`missing: ["stay"]`, 입장료 `null` → 0으로 계산·`missing`에 `"fee"`, 맛집 가격 없음 → 식사 0·`"food"`
 - 인접 여행지: 50km 넘는 곳은 빠지고, 50km 안이 없으면 `[]`
 - `validate`: 별점 0·6·3.5 거부, `email: { "$gt": "" }` 거부, 미래 날짜 거부, 남의 Cloudinary 주소 거부
+- 권한: 일반 사용자가 `/api/admin/...` → 403, 차단 사용자 로그인 → 403, 남의 글 수정 → 403, 숨긴 여행지 상세 → 404
 
 ## 11. 하지 않는 것
 
-- `places`·`restaurants`·`stays`에 쓰기 금지
+- `places`·`restaurants`·`stays`에 관리자 API 밖에서 쓰기 금지, 문서 삭제 금지(숨김만)
+- `users.role` 바꾸기 금지(DB 스크립트 몫)
 - 응답에 `passwordHash`, 이메일(내 정보 외), `userId`(후기), 비밀 값, 오류 stack 금지
 - 사진 파일을 서버로 받지 않음(서버 메모리 1GB·대역폭 10Mbps·임시 디스크. 사진은 브라우저에서 Cloudinary로 바로)
 - TourAPI 호출 금지(키는 `db/`에만 있음)
@@ -270,8 +287,8 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 | 일차 | 완료 기준 |
 | --- | --- |
 | 1 | `npm run dev`로 `GET /api/health` → `{ data: { ok: true } }`(배포 확인용), 빈 서버를 클라우드타입 `travel-api-dev`에 배포해 `/api/health` 응답 확인(Node 24 선택 가능 여부, 자동 배포 여부 확인), Atlas 연결 확인, `docs/api.md` 확정 |
-| 2 | 모델 5개, `utils/score.js`+테스트, `GET /api/places/recommend` 동작 |
+| 2 | 모델 7개(BlogLink·Post 포함), `utils/score.js`+테스트, `GET /api/places/recommend` 동작 |
 | 3 | `GET /api/places/:id`, 로그인 3개 API, 계산 함수 테스트 통과 → 모든 GET API 로컬 동작 |
-| 4 | 기록 API 4개, 업로드 서명, 가본 곳 제외 |
-| 5 | 클라우드타입 `travel-api`(시연용) 배포: 환경 변수 등록(`MONGODB_URI`는 `app_prod`·travel_prod), Vercel Production 주소를 `CLIENT_URL`에. 화면 담당에게 두 서버 주소 전달 |
+| 4 | 기록 API 4개, 업로드 서명, 가본 곳 제외, 소개 코너·블로그 링크 API, `requireAdmin` |
+| 5 | 관리자 API(`docs/api.md` 4절), 숨김 제외 반영. 클라우드타입 `travel-api`(시연용) 배포: 환경 변수 등록(`MONGODB_URI`는 `app_prod`·travel_prod), Vercel Production 주소를 `CLIENT_URL`에. 화면 담당에게 두 서버 주소 전달 |
 | 6 | 보안 점검 체크리스트(기본계획서), `npm audit` |
