@@ -7,7 +7,7 @@ const navClass = ({ isActive }) =>
 export default function Layout() {
   const { user, loading } = useAuth();
   return (
-    <div className="flex min-h-screen flex-col font-sans text-gray-900">
+    <div className="flex min-h-screen flex-col overflow-x-clip font-sans text-gray-900">
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4">
           <Link
