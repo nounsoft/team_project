@@ -76,10 +76,11 @@ run(async () => {
           },
         };
       });
+    const fresh = { images: [], isHidden: false }; // schema.md v4 기본값(새 문서만)
     const plan = {
-      restaurants: ops(parsed.restaurants ?? [], { image: null, tel: null }),
-      stays: ops(parsed.stays ?? [], { image: null, tel: null }),
-      places: ops(parsed.places ?? [], { restaurantIds: [], stayIds: [] }),
+      restaurants: ops(parsed.restaurants ?? [], { image: null, tel: null, ...fresh }),
+      stays: ops(parsed.stays ?? [], { image: null, tel: null, ...fresh }),
+      places: ops(parsed.places ?? [], { restaurantIds: [], stayIds: [], ...fresh }),
     };
     for (const [name, list] of Object.entries(plan)) {
       const created = (parsed[name] ?? []).filter((d) => !inDb[name].has(d._id)).length;
