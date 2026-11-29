@@ -3,13 +3,15 @@ import { errorMessage } from '../api/client.js';
 import { getUploadSignature, uploadImage } from '../api/records.js';
 import { MAX_PHOTOS, compressImage, thumbUrl } from '../utils/image.js';
 
-export default function PhotoUploader({ value, onChange }) {
+// onBusyChange(true/false): 올리는 동안 앨범 폼이 저장 버튼을 잠그도록 알린다(올리는 중 저장하면 그 사진이 빠지므로)
+export default function PhotoUploader({ value, onChange, onBusyChange }) {
   const [busy, setBusy] = useState(0);
   const [error, setError] = useState('');
 
   async function handleFiles(event) {
     const files = [...event.target.files];
     event.target.value = '';
+    if (!files.length) return;
     setError('');
     if (value.length + files.length > MAX_PHOTOS) {
       setError(`사진은 ${MAX_PHOTOS}장까지 올릴 수 있습니다`);
@@ -17,6 +19,7 @@ export default function PhotoUploader({ value, onChange }) {
     }
     const uploaded = [];
     setBusy(files.length);
+    onBusyChange?.(true);
     try {
       // 사진마다 서명을 새로 받는다(docs/api.md POST /api/uploads/signature)
       for (const file of files) {
@@ -28,6 +31,7 @@ export default function PhotoUploader({ value, onChange }) {
       setError(errorMessage(e));
     } finally {
       setBusy(0);
+      onBusyChange?.(false);
       if (uploaded.length) onChange([...value, ...uploaded]);
     }
   }

@@ -206,10 +206,12 @@ function RecordForm({ initial, fixedPlace, recordId }) {
   const [form, setForm] = useState(initial);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const update = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   async function submit(event) {
     event.preventDefault();
+    if (uploading) return;
     const problem = validate(form);
     setError(problem);
     if (problem) return;
@@ -313,7 +315,11 @@ function RecordForm({ initial, fixedPlace, recordId }) {
 
       <fieldset className="space-y-2">
         <legend className="font-semibold">사진</legend>
-        <PhotoUploader value={form.images} onChange={(images) => update({ images })} />
+        <PhotoUploader
+          value={form.images}
+          onChange={(images) => update({ images })}
+          onBusyChange={setUploading}
+        />
       </fieldset>
 
       <LinkRows
@@ -349,10 +355,10 @@ function RecordForm({ initial, fixedPlace, recordId }) {
       )}
       <button
         type="submit"
-        disabled={saving}
+        disabled={saving || uploading}
         className="min-h-12 w-full rounded-lg bg-primary font-semibold text-white disabled:opacity-50"
       >
-        {saving ? '저장 중…' : '저장'}
+        {saving ? '저장 중…' : uploading ? '사진 올리는 중… 끝나면 저장할 수 있어요' : '저장'}
       </button>
     </form>
   );
