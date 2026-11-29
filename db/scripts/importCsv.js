@@ -64,9 +64,11 @@ run(async () => {
       );
 
     const now = new Date();
+    // 기존 문서는 CSV에 적힌 필드만 덮어쓰고, 새 문서(manual-*)에만 기본값을 채운다
     const ops = (docs, onInsertDefaults) =>
       docs.map(({ _id, ...set }) => {
         const onInsert = { createdAt: now };
+        // 같은 키를 $set과 $setOnInsert에 동시에 넣으면 MongoDB 오류가 나므로 제외한다
         for (const [k, v] of Object.entries(onInsertDefaults)) if (!(k in set)) onInsert[k] = v;
         return {
           updateOne: {

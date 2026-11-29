@@ -1,6 +1,5 @@
 // 한국관광공사 TourAPI 호출. 같은 요청은 data/cache/에 저장해 다시 쓴다(하루 호출 한도 절약).
-// shortcut: 서비스 이름(KorService2)·오퍼레이션 이름·파라미터·지역 코드는 일반적인 형태로 적었다.
-//           1일차에 공공데이터포털 문서로 확인하고, 다르면 이 파일의 상수만 고친다.
+// 서비스(KorService2)·오퍼레이션·REGION_LDONG은 2026-11-29 실제 호출로 확인함.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,7 +24,6 @@ export function toImageUrls(items, mainImage, max = 10) {
     .map(https);
   return [...new Set(urls)].filter((u) => u !== main).slice(0, max);
 }
-// 위 이름·KorService2·REGION_LDONG은 2026-11-29 실제 호출로 동작 확인함
 
 // 두 좌표 사이 직선거리(km, 하버사인)
 export function distanceKm(a, b) {
@@ -73,6 +71,7 @@ export const stripHtml = (s) =>
     .replace(/&quot;/g, '"')
     .trim();
 
+// TourAPI tel 필드에 "<br>"로 여러 번호가 섞여 오는 경우가 있어 첫 번호만 쓴다
 export const cleanTel = (tel) => stripHtml(tel).split('\n')[0].trim() || null;
 
 // TourAPI 항목 → places·restaurants·stays 공통 필드 (db/schema.md 1절 변환 규칙)
@@ -101,6 +100,7 @@ export async function callTourApi(operation, params, { refresh = false } = {}) {
   const cachePath = join(CACHE_DIR, cacheName);
   if (!refresh && existsSync(cachePath)) return JSON.parse(readFileSync(cachePath, 'utf8'));
 
+  // 짧은 연속 호출로 인한 공공데이터포털 제한을 피하기 위해 0.2초 간격을 둔다
   await sleep(200);
   const query = new URLSearchParams({
     serviceKey: key,

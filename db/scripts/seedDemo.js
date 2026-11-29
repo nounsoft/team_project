@@ -138,6 +138,7 @@ run(async () => {
       stays: [],
     });
 
+    // 몇 번 다시 실행해도 시연 데이터가 중복되지 않도록 시연 계정 기록만 먼저 지운다
     await db.collection('records').deleteMany({ userId: { $in: ids } });
     await db.collection('records').insertMany(docs);
     console.log(`완료. 로그인: ${USERS.map((u) => u.email).join(', ')} / 비밀번호는 DEMO_PASSWORD`);
