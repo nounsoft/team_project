@@ -12,6 +12,7 @@
 | v3 | 2026-11-29 | 여행지 개수: 기본 34곳 + 확장 최대 98곳 = 최대 132곳 / 전남광주 TourAPI 코드 확인 결과 반영. 필드·코드 값 변경 없음 | DB 담당(1일차 확정 전) |
 | v4 | 2026-11-29 | 관리자·블로그 링크·추가 사진: `places`·`restaurants`·`stays`에 `images`·`isHidden`, `users`에 `role`·`isBlocked`, `records`에 `isHiddenByAdmin`, 새 컬렉션 `blogLinks`, "2-1. 누가 무엇을 쓰나(CRUD)", 코드 `ROLES`·`LINK_TARGETS` | DB 담당·팀장(팀원 합류 전) |
 | v5 | 2026-11-29 | 전체 구도 확정(사이트 = 전국 여행지 소개 + 회원 여행 앨범): `records`를 여행 앨범으로 넓힘(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 글 3,000자, 사진 20장, 공개하면 추천 글). `posts` 컬렉션 없앰(앨범과 겹침, 4일차 전이라 삭제 허용). `blogLinks`는 관리자만(`status`·`reviewedAt`·코드 `REVIEW_STATUSES` 없앰) | DB 담당·팀장(팀원 합류 전) |
+| v6 | 2026-11-29 | 계산 규칙만: 예상 비용 `cost`에서 맛집·숙소의 `priceMin`·`priceMax` 중 한쪽만 있으면 남은 값으로 대체해 `min <= max`를 유지. 필드·코드 값 변경 없음 | DB 담당·팀장 작성, 백엔드 담당 승인 대기 |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -194,7 +195,7 @@
 | 가본 곳 제외 | 로그인 상태이고 `includeVisited`가 `false`(기본)면 `items`와 `similar` 모두에서 뺀다 |
 | 거리 `distanceKm` | 두 좌표의 하버사인 거리(km), 소수 첫째 자리 반올림 |
 | 인접 여행지 `nearby` | 자기 자신을 뺀 여행지 중 **직선거리 50km 이내**에서 가까운 순 최대 3곳. 없으면 빈 배열(화면은 섹션을 숨김) |
-| 예상 비용 `cost` | **둘로 나눠** 계산한다(숙소 가격은 1인이 아니라 객실 가격이라서). ① `perPerson`(1인): `min` = 입장료 + 맛집 `priceMin` 최솟값 × 3, `max` = 입장료 + 맛집 `priceMax` 최댓값 × 3. ② `stay`(숙소 1박 객실): `min` = 숙소 `priceMin` 최솟값, `max` = 숙소 `priceMax` 최댓값, 숙소 가격이 하나도 없으면 `null`. 입장료가 `null`이면 0으로 계산하고 `missing`에 `"fee"`, 맛집 가격이 없으면 식사를 0으로 계산하고 `"food"`, 숙소 가격이 없으면 `"stay"`를 넣는다. 교통비 제외 |
+| 예상 비용 `cost` | **둘로 나눠** 계산한다(숙소 가격은 1인이 아니라 객실 가격이라서). ① `perPerson`(1인): `min` = 입장료 + 맛집 `priceMin` 최솟값 × 3, `max` = 입장료 + 맛집 `priceMax` 최댓값 × 3. ② `stay`(숙소 1박 객실): `min` = 숙소 `priceMin` 최솟값, `max` = 숙소 `priceMax` 최댓값, 숙소 가격이 하나도 없으면 `null`. `priceMin`·`priceMax` 중 한쪽만 있으면 남은 값으로 대체해 `min <= max`를 유지한다. 입장료가 `null`이면 0으로 계산하고 `missing`에 `"fee"`, 맛집 가격이 없으면 식사를 0으로 계산하고 `"food"`, 숙소 가격이 없으면 `"stay"`를 넣는다. 교통비 제외 |
 
 ## 4. 코드 값
 

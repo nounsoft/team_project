@@ -262,7 +262,8 @@ export function haversineKm(a, b) // a, b = { lat, lng } → 소수 첫째 자�
 
 // utils/cost.js
 export function estimateCost(place, restaurants, stays)
-// → { perPerson: { min, max }, stay: { min, max } | null, missing, priceDate }  규칙은 schema.md. missing은 "fee" | "food" | "stay"의 배열
+// → { perPerson: { min, max }, stay: { min, max } | null, missing, priceDate }  규칙은 schema.md(priceMin·priceMax 한쪽만 있으면 남은 값으로 대체). missing은 "fee" | "food" | "stay"의 배열
+// 주의: 계산 함수·권한 검사·입력 검증 등 핵심 로직에는 한국어로 "왜"를 짧게 주석으로 남긴다.
 
 // utils/date.js
 export const todayKst = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date()); // "YYYY-MM-DD"
@@ -276,7 +277,7 @@ export const toDateString = (d) => d.toISOString().slice(0, 10);
 - `scorePlace`: 셋 다 일치 6점, 동행 없이 목적·연령대 일치 5점, 목적만 3점, 연령대만 2점, 아무것도 안 맞음 0점
 - `recommend`: items가 2곳이면 similar가 채워짐, 3곳이면 similar `[]`, 가본 곳 제외·포함, 동점 이름순
 - `haversineKm`: 서울시청(37.5663, 126.9779)–부산시청(35.1798, 129.0750) 약 325km(±5)
-- `estimateCost`: 정상(`perPerson`·`stay` 모두 값), 숙소 가격 없음 → `stay: null`·`missing: ["stay"]`, 입장료 `null` → 0으로 계산·`missing`에 `"fee"`, 맛집 가격 없음 → 식사 0·`"food"`
+- `estimateCost`: 정상(`perPerson`·`stay` 모두 값), 숙소 가격 없음 → `stay: null`·`missing: ["stay"]`, 입장료 `null` → 0으로 계산·`missing`에 `"fee"`, 맛집 가격 없음 → 식사 0·`"food"`, 한쪽 가격만 있음(예: 맛집 `priceMin: 9000, priceMax: null` 하나) → `perPerson`의 `min`·`max` 모두 그 값으로 계산(`min <= max` 유지)
 - 인접 여행지: 50km 넘는 곳은 빠지고, 50km 안이 없으면 `[]`
 - `validate`: 별점 0·6·3.5 거부, `email: { "$gt": "" }` 거부, 미래 날짜 거부, 남의 Cloudinary 주소 거부
 - 권한: 일반 사용자가 `/api/admin/...` → 403, 차단 사용자 로그인 → 403, 남의 앨범 수정 → 403, 남의 비공개 앨범 보기 → 404, 숨긴 여행지 상세 → 404
