@@ -27,25 +27,23 @@ function Section({ title, more, children }) {
   );
 }
 
-// 화면 폭 전체를 채우는 첫 화면. TourAPI 사진은 자르거나 덮지 않기로 해서(저작권 제3유형) 그림으로 대신한다
+// 첫 화면 배경: TourAPI 협재해수욕장 일몰(contentid 127490). 공공누리 제1유형(cpyrhtDivCd Type1)이라
+// 출처만 밝히면 자르고 어둡게 덮어도 된다. 다른 화면의 TourAPI 사진은 유형을 따로 확인하지 않았으니 바꾸지 않는다
+const HERO_IMAGE = 'https://tong.visitkorea.or.kr/cms/resource/63/4107963_image2_1.JPG';
+
 function Hero() {
   return (
     <section className="relative mx-[calc(50%-50vw)] -mt-6 overflow-hidden bg-slate-800">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1280 560"
-        preserveAspectRatio="none"
-        className="absolute inset-0 size-full"
-      >
-        <path
-          d="M0 400 L220 270 L400 360 L620 220 L860 350 L1060 260 L1280 340 L1280 560 L0 560 Z"
-          className="fill-slate-700"
-        />
-        <path
-          d="M0 470 L300 390 L560 450 L820 380 L1100 440 L1280 410 L1280 560 L0 560 Z"
-          className="fill-slate-600"
-        />
-      </svg>
+      <img
+        src={HERO_IMAGE}
+        alt=""
+        className="absolute inset-0 size-full object-cover object-[50%_60%]"
+      />
+      {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
+      <div className="absolute inset-0 bg-linear-to-b from-slate-900/70 to-slate-900/25 md:bg-linear-to-r md:from-slate-900/65 md:via-slate-900/25 md:to-transparent" />
+      <p className="absolute right-3 bottom-2 text-xs text-white/80">
+        사진: 한국관광공사 · 제주 협재해수욕장
+      </p>
       <div className="relative mx-auto grid max-w-5xl items-center gap-6 px-4 py-8 md:grid-cols-[1fr_440px] md:gap-10 md:py-14">
         <div className="text-white">
           <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
