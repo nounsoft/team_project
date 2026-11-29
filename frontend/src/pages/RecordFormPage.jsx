@@ -211,7 +211,7 @@ function RecordForm({ initial, fixedPlace, recordId }) {
 
   async function submit(event) {
     event.preventDefault();
-    if (uploading) return;
+    if (saving || uploading) return;
     const problem = validate(form);
     setError(problem);
     if (problem) return;

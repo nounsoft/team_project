@@ -49,8 +49,10 @@ export default function PhotoUploader({ value, onChange, onBusyChange }) {
             <button
               type="button"
               aria-label={`사진 ${i + 1} 빼기`}
+              // 올리는 중에 빼면 업로드가 끝날 때 옛 목록으로 덮여 다시 나타나므로 잠근다
+              disabled={Boolean(busy)}
               onClick={() => onChange(value.filter((x) => x !== img))}
-              className="absolute top-1 right-1 size-11 rounded-full bg-gray-900/70 text-white"
+              className="absolute top-1 right-1 size-11 rounded-full bg-gray-900/70 text-white disabled:opacity-40"
             >
               ×
             </button>
