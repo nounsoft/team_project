@@ -11,7 +11,7 @@
 ## 1. 맡은 일
 
 화면 10개(앨범·추천 글·관리자 포함), 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
-12/1(화)부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
+프론트 담당(DB 담당·팀장 겸임)만 고친다.
 
 ## 1-1. 발급·가입 (11/30 월 오전, 프론트 담당)
 
@@ -93,8 +93,8 @@ frontend/
         ├── ResultPage.jsx
         ├── PlaceDetailPage.jsx
         ├── RecordFormPage.jsx
-        ├── LoginPage.jsx     (12/1 화부터 DB 담당)
-        ├── MyPage.jsx        (12/1 화부터 DB 담당) 내 앨범(공개·비공개 표시)
+        ├── LoginPage.jsx
+        ├── MyPage.jsx        내 앨범(공개·비공개 표시)
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(본인이면 수정·삭제·공개 전환)
         └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원)
