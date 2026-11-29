@@ -5,7 +5,7 @@ import ConditionForm from '../components/ConditionForm.jsx';
 import Loading from '../components/Loading.jsx';
 import PlaceCard from '../components/PlaceCard.jsx';
 import ReviewList from '../components/ReviewList.jsx';
-import { REGIONS } from '../constants/codes.js';
+import { PURPOSES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 
@@ -13,6 +13,21 @@ const POINTS = [
   '전국 16개 시·도 여행지',
   '근처 맛집·숙소와 1인 예상 비용',
   '다녀온 곳은 다음 추천에서 빠져요',
+];
+
+// 목적별 한 줄 설명은 db/schema.md "purpose" 태그 기준에서 가져왔다
+const PURPOSE_HINTS = {
+  healing: '자연 속 조용한 산책',
+  food: '지역 대표 음식·시장·먹거리 골목',
+  activity: '체험·레포츠로 신나게',
+  culture: '유적·박물관·전통 마을',
+  photo: '경치·포토존·카페 거리',
+};
+
+const STEPS = [
+  ['조건 고르기', '연령대·여행 목적·동행을 고르면 끝.'],
+  ['맞춤 여행지 확인', '근처 맛집·숙소와 1인 예상 비용까지 한 화면에.'],
+  ['앨범으로 남기기', '다녀온 곳은 앨범으로 남기고, 다음 추천에서는 빠져요.'],
 ];
 
 function Section({ title, more, children }) {
@@ -86,6 +101,22 @@ export default function HomePage() {
     <div className="space-y-12">
       <Hero />
 
+      <Section title="어떤 여행을 원하세요?">
+        <ul className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          {Object.entries(PURPOSES).map(([code, label]) => (
+            <li key={code} className="last:col-span-2 md:last:col-span-1">
+              <Link
+                to={`/conditions?purpose=${code}`}
+                className="flex h-full min-h-20 flex-col justify-center gap-1 rounded-xl bg-primary/5 px-4 py-3 hover:bg-primary/10"
+              >
+                <span className="font-bold text-primary">{label}</span>
+                <span className="text-sm text-gray-600">{PURPOSE_HINTS[code]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
       <Section
         title="지역으로 둘러보기"
         more={<span className="text-sm text-gray-500">지역별 추천 글</span>}
@@ -127,6 +158,25 @@ export default function HomePage() {
         </Section>
       )}
 
+      <Section title="이렇게 추천해요">
+        <ol className="grid gap-3 md:grid-cols-3 md:gap-4">
+          {STEPS.map(([title, text], i) => (
+            <li
+              key={title}
+              className="flex gap-4 rounded-xl bg-gray-50 p-4 md:flex-col md:gap-2 md:p-5"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-gray-900">
+                {i + 1}
+              </span>
+              <span className="space-y-1">
+                <strong className="block">{title}</strong>
+                <span className="block text-sm text-gray-600">{text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </Section>
+
       {(stories.loading || storyItems.length > 0) && (
         <Section
           title="다녀온 사람들의 추천 글"
@@ -139,6 +189,21 @@ export default function HomePage() {
           {stories.loading ? <Loading /> : <ReviewList reviews={storyItems} />}
         </Section>
       )}
+
+      <section className="flex flex-col items-start justify-between gap-4 rounded-2xl bg-primary/5 p-6 md:flex-row md:items-center md:p-8">
+        <div className="space-y-1">
+          <h2 className="text-xl font-bold">다녀온 곳을 앨범으로 남겨 보세요</h2>
+          <p className="text-sm text-gray-600">
+            사진·이야기·주변 맛집을 기록하고, 공개하면 다른 사람의 추천 글이 돼요.
+          </p>
+        </div>
+        <Link
+          to="/records/new"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-6 font-semibold text-white md:w-auto"
+        >
+          앨범 만들기
+        </Link>
+      </section>
     </div>
   );
 }
