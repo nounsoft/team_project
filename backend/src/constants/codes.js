@@ -54,5 +54,8 @@ export const EXPENSE_CATEGORIES = {
   ticket: '입장료',
   etc: '기타',
 };
+export const ROLES = { user: '일반 회원', admin: '관리자' };
+export const REVIEW_STATUSES = { pending: '검토 중', approved: '승인', rejected: '반려' };
+export const LINK_TARGETS = { restaurant: '맛집', stay: '숙소' };
 
 export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, value);

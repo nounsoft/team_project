@@ -10,6 +10,7 @@
 | v1 | 2026-11-29 | 첫 작성 | (1일차 확정 시 승인자 기입) |
 | v2 | 2026-11-29 | 스키마 검토 반영: 맛집·숙소 `image`, 세 컬렉션 `tel` 추가 / 시·도 16개(`gwangju`·`jeonnam` → `jeonnam_gwangju`) / 점수 목적 3·연령대 2·동행 1 / 예상 비용을 1인·숙소로 나눔 / 인접 여행지 50km 이내 / 인덱스 정리 | DB 담당(1일차 확정 전) |
 | v3 | 2026-11-29 | 여행지 개수: 기본 34곳 + 확장 최대 98곳 = 최대 132곳 / 전남광주 TourAPI 코드 확인 결과 반영. 필드·코드 값 변경 없음 | DB 담당(1일차 확정 전) |
+| v4 | 2026-11-29 | 관리자·여행지 소개 코너·블로그 링크: `places`·`restaurants`·`stays`에 `images`·`isHidden`, `users`에 `role`·`isBlocked`, `records`에 `isHiddenByAdmin`, 새 컬렉션 `blogLinks`·`posts`, "2-1. 누가 무엇을 쓰나(CRUD)", 코드 `ROLES`·`REVIEW_STATUSES`·`LINK_TARGETS` | DB 담당·팀장(팀원 합류 전) |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 4일차 이후에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -26,6 +27,7 @@
 | 계산 규칙(추천 점수, 비슷한 여행지, 거리, 인접 여행지, 예상 비용) | `backend/AGENTS.md` 9절(함수)·10절(테스트 값), `docs/api.md` 해당 API 설명 |
 | 인덱스 | `backend/AGENTS.md` 5절(모델에 선언하는 인덱스) |
 | CSV로 넣는 필드(태그·가격) | `db/AGENTS.md` 8절 CSV 열 목록, 공유 스프레드시트 열 이름 |
+| 권한(CRUD) 표(2-1절) | `docs/api.md` 해당 API의 로그인·권한, `backend/AGENTS.md` 6절(requireAdmin)·7절, `frontend/AGENTS.md` 4절(관리자 화면) |
 | 시연 데이터에 쓰는 필드(users·records) | `db/AGENTS.md` 9절 시연 데이터 |
 
 ## 1. 공통 규칙
@@ -55,6 +57,8 @@
 | `nickname` | string | 예 | 2~20자 |
 | `ageGroup` | string | 예 | `ageGroup` 코드. 로그인한 사용자의 조건 선택 화면에서 연령대 기본값으로도 쓴다 |
 | `agreedAt` | Date | 예 | 개인정보 수집 동의 시각 |
+| `role` | string | 예 | `role` 코드, 기본 `"user"`. `"admin"`은 DB 담당이 스크립트로만 지정(가입·API로 바꿀 수 없음) |
+| `isBlocked` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 로그인·글쓰기 불가 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
 인덱스: `{ email: 1 }` unique
@@ -74,6 +78,8 @@
 | `tel` | string \| null | | 대표 전화(예: `"033-123-4567"`). TourAPI `tel`, 비어 있으면 `null` |
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
 | `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만) |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 추천·상세·인접 여행지에서 빠짐(삭제 대신 숨김) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
 | `purposes` | string[] | 예 | `purpose` 코드, 1개 이상 |
 | `companions` | string[] | 예 | `companion` 코드, 1개 이상 |
@@ -94,6 +100,8 @@
 | `name` | string | 예 | |
 | `menu` | string \| null | | 대표 메뉴 |
 | `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`, 맛집은 음식 사진 포함), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
 | `priceMin`, `priceMax` | number \| null | | 1인 한 끼 가격(원), `priceMin <= priceMax` |
 | `address` | string | 예 | |
@@ -109,6 +117,8 @@
 | `name` | string | 예 | |
 | `type` | string | 예 | `stayType` 코드 |
 | `image` | string \| null | | 대표 사진 URL(TourAPI 제공 사진만, 없으면 `null`) |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
 | `priceMin`, `priceMax` | number \| null | | 1박 **객실** 가격(원, 1인 가격 아님) |
 | `address` | string | 예 | |
@@ -128,11 +138,63 @@
 | `text` | string | | 0~1,000자, 기본 `""` |
 | `images` | `{ url, publicId }[]` | | 0~5개. `url`은 우리 Cloudinary 주소, `publicId`는 `travel-guide/records/`로 시작 |
 | `isPublic` | boolean | 예 | 기본 `false`. `true`면 여행지 상세에 후기로 보임 |
+| `isHiddenByAdmin` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 공개여도 후기에 안 보임(작성자 본인에게는 보임) |
 | `expenses` | `{ category, amount }[]` | | (시간 남으면) `category`는 `expenseCategory` 코드, `amount`는 0 이상 정수 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
 인덱스: `{ userId: 1, visitedAt: -1 }`(내 기록 최신 방문순, 내가 가본 곳), `{ placeId: 1, isPublic: 1, createdAt: -1 }`(여행지의 공개 후기 최신순)
 "가본 곳" = 그 사용자의 `records`에 `placeId`가 하나라도 있는 여행지.
+
+### blogLinks (맛집·숙소 블로그 글 연결)
+
+자동 "블로그 검색" 링크(화면이 이름으로 만듦)와 따로, 사람이 고른 블로그 글 주소를 모은다. 사용자가 제안하면 관리자가 승인한 것만 보인다.
+
+| 필드 | 타입 | 필수 | 규칙 |
+| --- | --- | --- | --- |
+| `_id` | ObjectId | 자동 | |
+| `targetType` | string | 예 | `linkTarget` 코드(`restaurant`, `stay`) |
+| `targetId` | string | 예 | `restaurants._id` 또는 `stays._id` |
+| `url` | string | 예 | `https://`로 시작, 500자 이하 |
+| `title` | string | 예 | 1~100자 |
+| `userId` | ObjectId | 예 | 등록한 사람 `users._id` |
+| `status` | string | 예 | `reviewStatus` 코드. 사용자가 만들면 `pending`, 관리자가 만들면 `approved` |
+| `reviewedAt` | Date \| null | | 관리자가 승인·반려한 시각 |
+| `createdAt`, `updatedAt` | Date | 자동 | |
+
+인덱스: `{ targetType: 1, targetId: 1, url: 1 }` unique(같은 글 중복 금지), `{ status: 1, createdAt: -1 }`(관리자 검토 목록)
+
+### posts (여행지 소개 코너)
+
+사용자가 직접 다녀온 여행지를 글·사진으로 소개한다. 올리면 바로 보이고, 관리자가 숨기거나 지울 수 있다. 관리자는 좋은 글을 보고 공식 여행지(`places`)로 등록할 수 있다.
+
+| 필드 | 타입 | 필수 | 규칙 |
+| --- | --- | --- | --- |
+| `_id` | ObjectId | 자동 | |
+| `userId` | ObjectId | 예 | 작성자 `users._id` |
+| `title` | string | 예 | 2~50자 |
+| `placeName` | string | 예 | 소개하는 여행지 이름, 2~50자 |
+| `region` | string | 예 | `region` 코드 |
+| `placeId` | string \| null | | 우리 여행지와 같은 곳이면 `places._id`(작성자가 고르거나, 관리자가 공식 등록 후 연결) |
+| `text` | string | 예 | 1~3,000자 |
+| `images` | `{ url, publicId }[]` | | 0~5개. `url`은 우리 Cloudinary 주소, `publicId`는 `travel-guide/posts/`로 시작 |
+| `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 목록·상세에서 빠짐(작성자 본인에게는 보임) |
+| `createdAt`, `updatedAt` | Date | 자동 | |
+
+인덱스: `{ isHidden: 1, createdAt: -1 }`(최신 글 목록), `{ userId: 1, createdAt: -1 }`(내 글)
+
+## 2-1. 누가 무엇을 쓰나 (CRUD)
+
+관리자 = `users.role === "admin"`. 차단된 사용자(`isBlocked: true`)는 로그인할 수 없다. 모든 쓰기는 백엔드 API(아래 "관리자"·"사용자") 또는 DB 스크립트(`db/`)로만 한다. 화면은 DB에 직접 접속하지 않는다.
+
+| 컬렉션 | 만들기(C) | 읽기(R) | 고치기(U) | 지우기(D) |
+| --- | --- | --- | --- | --- |
+| `users` | 회원가입(누구나). 시연 계정은 DB 스크립트 | 본인(`/me`), 관리자(목록) | 본인 정보 수정은 하지 않음. 관리자는 `isBlocked`만. `role`은 DB 스크립트만 | 하지 않음 |
+| `places`·`restaurants`·`stays` | DB 스크립트(TourAPI·CSV), 관리자(직접 입력, `manual-<지역코드>-<번호>` id, `source: "manual"`) | 누구나(`isHidden: false`만), 관리자(숨긴 것 포함) | DB 스크립트, 관리자 | 지우지 않는다. 관리자가 `isHidden: true`로 숨김(기록이 `placeId`를 가리키므로) |
+| `records` | 로그인 사용자 | 본인, 누구나(`isPublic && !isHiddenByAdmin`인 후기), 관리자 | 본인(내용), 관리자(`isHiddenByAdmin`만) | 본인 |
+| `blogLinks` | 로그인 사용자(`pending`), 관리자(`approved`) | 누구나(`approved`만), 관리자(전부) | 관리자(`status`) | 관리자 |
+| `posts` | 로그인 사용자 | 누구나(`isHidden: false`), 본인(숨겨진 것 포함), 관리자 | 본인(내용), 관리자(`isHidden`) | 본인, 관리자 |
+
+- 6일차에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오면 관리자가 고친 값(태그·소개·가격)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가(TourAPI 상세·사진 받기)에만 쓴다.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)
 
@@ -141,6 +203,7 @@
 | 추천 점수 `score` | **목적 일치 3점** + 연령대 일치 2점 + 동행 일치 1점 (만점 6점, 동행을 안 고르면 동행 0점). 목적을 더 무겁게 봐서 "비슷한 여행지"에서 목적이 맞는 곳이 먼저 나온다 |
 | 추천 결과 `items` | 연령대와 목적이 **둘 다** 맞는 곳. 점수 높은 순, 같으면 `name` 가나다순 |
 | 비슷한 여행지 `similar` | `items`가 3곳 미만일 때만: 연령대나 목적 중 **하나만** 맞는 곳, 점수 순 최대 6곳. 3곳 이상이면 빈 배열 |
+| 숨김 제외 | 추천 `items`·`similar`, 상세의 맛집·숙소, 인접 여행지 `nearby`에서 `isHidden: true`인 문서를 모두 뺀다. 숨긴 여행지의 상세는 404 |
 | 가본 곳 제외 | 로그인 상태이고 `includeVisited`가 `false`(기본)면 `items`와 `similar` 모두에서 뺀다 |
 | 거리 `distanceKm` | 두 좌표의 하버사인 거리(km), 소수 첫째 자리 반올림 |
 | 인접 여행지 `nearby` | 자기 자신을 뺀 여행지 중 **직선거리 50km 이내**에서 가까운 순 최대 3곳. 없으면 빈 배열(화면은 섹션을 숨김) |
@@ -200,6 +263,18 @@
 ### stayType (숙소 유형)
 
 `hotel` 호텔, `motel` 모텔, `pension` 펜션, `guesthouse` 게스트하우스, `camping` 캠핑, `hanok` 한옥, `etc` 기타
+
+### role (회원 권한)
+
+`user` 일반 회원, `admin` 관리자
+
+### reviewStatus (관리자 검토 상태)
+
+`pending` 검토 중, `approved` 승인, `rejected` 반려
+
+### linkTarget (블로그 링크 대상)
+
+`restaurant` 맛집, `stay` 숙소
 
 ### source (데이터 출처)
 
@@ -270,6 +345,9 @@ export const EXPENSE_CATEGORIES = {
   ticket: '입장료',
   etc: '기타',
 };
+export const ROLES = { user: '일반 회원', admin: '관리자' };
+export const REVIEW_STATUSES = { pending: '검토 중', approved: '승인', rejected: '반려' };
+export const LINK_TARGETS = { restaurant: '맛집', stay: '숙소' };
 
 export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, value);
 ```
@@ -290,6 +368,7 @@ export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, 
   "tel": "033-000-0000",
   "fee": 0,
   "image": "https://tong.visitkorea.or.kr/...",
+  "images": ["https://tong.visitkorea.or.kr/..."],
   "ages": ["20s", "30s"],
   "purposes": ["photo", "healing"],
   "companions": ["friends", "couple"],

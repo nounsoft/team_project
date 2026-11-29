@@ -36,8 +36,9 @@
 
 | 컬렉션 | 이 폴더 스크립트 |
 | --- | --- |
-| `places`, `restaurants`, `stays` | 쓴다. **이 폴더만** 쓴다 |
-| `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다 |
+| `places`, `restaurants`, `stays` | 쓴다. 이 폴더 스크립트와 백엔드 관리자 API만 쓴다(`schema.md` 2-1절). 스크립트는 `isHidden`을 바꾸지 않는다(관리자 몫). 6일차 `travel_prod` 반영 뒤에는 CSV 재가져오기를 하지 않는다(관리자가 고친 값을 덮어씀) |
+| `users`, `records` | 쓰지 않는다. 예외: `seedDemo.js`가 이메일이 `@demo.travel-guide.kr`로 끝나는 시연 계정과 그 기록만 만들고 지운다. 관리자 지정(`role: "admin"`)은 `scripts/setAdmin.js`(4일차, 이메일을 받아 그 계정만 바꿈)로만 한다 |
+| `blogLinks`, `posts` | 쓰지 않는다(백엔드 API만). 시연용 소개 글·블로그 링크는 `seedDemo.js`가 시연 계정 것으로만 만든다 |
 
 - 컬렉션을 통째로 지우는 코드(`drop`, 조건 없는 `deleteMany({})`) 금지
 - 다시 실행해도 결과가 같게 만든다(upsert). 스크립트를 두 번 돌려도 데이터가 두 배가 되면 안 된다.
@@ -96,7 +97,7 @@ db/
 
 ## 6. TourAPI 호출 (`scripts/lib/tourapi.js`)
 
-> **2026-11-29 실제 호출로 확인함:** 서비스 `한국관광공사_국문 관광정보 서비스_GW`(엔드포인트 `https://apis.data.go.kr/B551011/KorService2`, 개발계정 자동승인, 24개월). 오퍼레이션 `areaBasedList2`(목록), `detailCommon2`(상세), `locationBasedList2`(좌표 주변), `searchKeyword2`(이름 검색), 법정동 시·도 코드(`lDongRegnCd`, 제주 `50`), 콘텐츠 유형 관광지 `12`·숙박 `32`·음식점 `39`. 바뀌면 `scripts/lib/tourapi.js` 맨 위 상수만 고친다.
+> **2026-11-29 실제 호출로 확인함:** 서비스 `한국관광공사_국문 관광정보 서비스_GW`(엔드포인트 `https://apis.data.go.kr/B551011/KorService2`, 개발계정 자동승인, 24개월). 오퍼레이션 `areaBasedList2`(목록), `detailCommon2`(상세), `locationBasedList2`(좌표 주변), `searchKeyword2`(이름 검색), `detailImage2`(추가 사진. `imageYN=Y` 일반 사진, `imageYN=N` 음식점 메뉴 사진. 2026-11-29 확인: 여행지 4~19장, 맛집 20곳 중 13곳, 숙소 20곳 중 6곳에 있음), 법정동 시·도 코드(`lDongRegnCd`, 제주 `50`), 콘텐츠 유형 관광지 `12`·숙박 `32`·음식점 `39`. 바뀌면 `scripts/lib/tourapi.js` 맨 위 상수만 고친다.
 > 상세 응답에는 `cpyrhtDivCd`(사진 저작권 유형)가 있다. 사진을 쓸 때는 화면 하단에 "자료 출처: 한국관광공사"를 표기한다.
 
 - 공통 파라미터: `serviceKey`(=`TOURAPI_KEY`), `MobileOS=ETC`, `MobileApp=TravelGuide`, `_type=json`
@@ -122,6 +123,7 @@ db/
                 좌표 검색 3km → 10km로 찾고, 부족하면 같은 시·군·구 목록에서 직선거리로 계산해 채움
                 (제주 숙소처럼 좌표 검색에 잘 안 잡히는 곳이 있어서. 2026-11-29 실제 호출로 확인)
               → restaurantIds·stayIds에 id를 직접 적었는데 DB에 없는 맛집·숙소는 TourAPI 상세로 받아 넣음(가격 없는 숙소를 바꿀 때)
+              → (schema.md v4) 여행지·맛집·숙소의 추가 사진(`detailImage2`, 맛집은 음식 사진도)을 `images`에 최대 10개 저장(`image`와 같은 주소는 뺌). 호출이 약 1,000번이라 하루 한도를 넘으면 다음 날 이어서 돌린다(cache). 새 문서는 `images: []`·`isHidden: false`로 만든다
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import
@@ -189,5 +191,5 @@ db/
 | 1 | Atlas 준비·계정 전달, `schema.md`·`codes.js` 확정, 공공데이터포털 활용 신청, 스프레드시트(탭 3개, 드롭다운) 생성 |
 | 2 | `connect.js`·`tourapi.js`·`fetchTourApi.js candidates`, `travel_dev`에 여행지 5곳 이상(태그 포함) |
 | 3 | 기본 여행지 34곳·맛집·숙소(가격 포함) 반영, `importCsv.js` 검사 통과, 프론트·백엔드 담당 태그 검토 |
-| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
+| 4~5 | 프론트 지원(로그인·마이페이지), `seedDemo.js`(소개 글·블로그 링크 포함), `setAdmin.js`, 추가 사진(`images`) 수집, 확장 여행지 최대 98곳 반영(최대 132곳. 태그·입장료 필수, 맛집·숙소 가격은 되는 만큼) |
 | 6 | 데이터 검수, `travel_prod`에 실제 데이터 + 시연 데이터, 시연 영상 |

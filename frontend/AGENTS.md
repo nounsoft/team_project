@@ -10,7 +10,7 @@
 
 ## 1. 맡은 일
 
-화면 7개, 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
+화면 11개(소개 코너 3개·관리자 포함), 라우팅, 디자인(Tailwind v4), 서버 호출, 사진 압축·업로드, 화면 배포(Vercel, Root Directory `frontend`).
 4일차부터 DB 담당이 `src/pages/LoginPage.jsx`, `src/pages/MyPage.jsx`를 맡는다. 그 두 파일 외에는 프론트 담당만 고친다.
 
 ## 1-1. 발급·가입 (1일차, 프론트 담당)
@@ -70,7 +70,7 @@ frontend/
     │   └── useAuth.js    AuthProvider + useAuth (6절)
     ├── utils/
     │   ├── image.js      compressImage, thumbUrl (7절)
-    │   ├── links.js      naverMapUrl, kakaoMapUrl (7절)
+    │   ├── links.js      naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
     │   └── format.js     formatWon, formatDate
     ├── components/
     │   ├── Layout.jsx        헤더(로고, 로그인/마이페이지 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
@@ -91,7 +91,11 @@ frontend/
         ├── PlaceDetailPage.jsx
         ├── RecordFormPage.jsx
         ├── LoginPage.jsx     (4일차부터 DB 담당)
-        └── MyPage.jsx        (4일차부터 DB 담당)
+        ├── MyPage.jsx        (4일차부터 DB 담당) 내 기록 + 내 소개 글
+        ├── PostListPage.jsx  여행지 소개 코너 목록
+        ├── PostDetailPage.jsx
+        ├── PostFormPage.jsx  새 글·수정
+        └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 링크 검토 / 소개 글 / 후기 / 회원)
 ```
 
 ## 4. 라우트 (주소와 쿼리 이름 고정)
@@ -105,7 +109,12 @@ frontend/
 | `/places/:id/record` | RecordFormPage (새 기록) | 필요 | 저장 후 `/places/:id` |
 | `/records/:recordId/edit` | RecordFormPage (수정) | 필요 | `getMyRecords()`에서 해당 기록을 찾아 채움 |
 | `/login` | LoginPage | - | 쿼리 `redirect`(기본 `/`). 로그인·가입 탭 |
-| `/mypage` | MyPage | 필요 | `getMyRecords()` |
+| `/mypage` | MyPage | 필요 | `getMyRecords()`, `getMyPosts()` |
+| `/posts` | PostListPage | - | 쿼리 `region`, `page` → `getPosts` |
+| `/posts/new` | PostFormPage (새 글) | 필요 | 사진은 `getUploadSignature('posts')` |
+| `/posts/:id` | PostDetailPage | - | `getPost(id)`. 본인 글이면 수정·삭제 버튼 |
+| `/posts/:id/edit` | PostFormPage (수정) | 필요 | |
+| `/admin` | AdminPage | 관리자 | `user.role !== 'admin'`이면 홈으로. 헤더의 "관리자" 메뉴도 관리자에게만 보임 |
 | `*` | 없는 주소 | - | "페이지를 찾을 수 없습니다" + 홈 링크 |
 
 모든 페이지는 `Layout` 안에 둔다. 쿼리 이름은 API와 같은 `age`, `purpose`, `companion`을 쓴다(`with` 금지).
@@ -131,6 +140,8 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 4. `UNAUTHORIZED`를 받으면 토큰을 지우고 `window.dispatchEvent(new Event('auth:logout'))`
 5. `localStorage`의 토큰을 읽고 쓰는 곳은 `client.js`와 `useAuth.js` 두 곳뿐이다.
 
+새 API 파일(`posts.js`, `blogLinks.js`, `admin.js`)도 같은 규칙을 따르고, `src/mocks/`에 같은 이름의 가짜 응답을 둔다. 관리자 메뉴·화면은 `user.role === "admin"`일 때만 보이지만, 실제 권한 검사는 서버가 한다(`db/schema.md` 2-1절).
+
 가짜 응답 전환: 각 api 함수 첫 줄에서 `if (import.meta.env.VITE_USE_MOCK === 'true') return mock.getPlace(id);` 처럼 `src/mocks/`의 같은 이름 함수를 부른다. 가짜 응답도 `data` 안쪽 모양으로 돌려준다.
 
 ## 6. 로그인 상태 (`src/hooks/useAuth.js`, 3일차 저녁까지 완성)
@@ -150,7 +161,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 **사진 업로드 (`PhotoUploader` + `utils/image.js` + `api/records.js`)**
 1. `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>`. 이미 올린 것과 합쳐 5장이 넘으면 막는다(장수의 원본은 `db/schema.md` records.images).
 2. `compressImage(file)`: canvas에 다시 그려 긴 변 최대 1600px, `image/webp` 품질 0.8로 만든다. 이렇게 하면 위치 정보(GPS)도 지워진다. 결과가 5MB를 넘으면 "사진이 너무 큽니다"로 막는다.
-3. 사진마다 `getUploadSignature()`를 새로 받고 `uploadImage(blob, signature)`로 Cloudinary에 직접 올린다. form-data 항목은 `file`, `api_key`, `timestamp`, `signature`, `folder`, `allowed_formats` (값은 서명 응답 그대로)
+3. 사진마다 `getUploadSignature(kind)`(기록 `records`, 소개 글 `posts`)를 새로 받고 `uploadImage(blob, signature)`로 Cloudinary에 직접 올린다. form-data 항목은 `file`, `api_key`, `timestamp`, `signature`, `folder`, `allowed_formats` (값은 서명 응답 그대로)
 4. Cloudinary 응답의 `secure_url` → `url`, `public_id` → `publicId`로 바꿔 `{ url, publicId }`를 기록에 넣는다.
 5. 사진 파일을 우리 서버(`/api/records`)로 보내지 않는다.
 
@@ -160,13 +171,16 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 - `telUrl(tel)` → `tel:` + 숫자와 하이픈만 남긴 번호. `tel`이 `null`이면 전화 버튼을 숨긴다
 - `naverMapUrl(name, region)` → `https://map.naver.com/p/search/` + `encodeURIComponent(REGIONS[region] + ' ' + name)`
 - `kakaoMapUrl(name, region)` → `https://map.kakao.com/?q=` + 같은 검색어
+- `naverBlogUrl(name, region)` → `https://search.naver.com/search.naver?where=blog&query=` + 같은 검색어. 맛집·숙소마다 "블로그 후기 검색" 버튼. 블로그 글·사진을 우리 화면에 가져와 보여주지 않는다(링크만)
 - 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다.
 
 **표시**
 - 코드 값은 `constants/codes.js`로 한글로 바꿔 보여준다. 화면에 영문 코드가 보이면 버그다.
 - 금액: `formatWon(n)` → `"12,000원"`, `null`이면 `"정보 없음"`
 - 예상 비용은 두 줄로 나눠 보여준다: `"1인 약 2.7만~3.9만 원 (입장료 + 식사 3끼)"`, `"숙소 1박 8만~15만 원 (객실 요금)"`, 그 아래 `"교통비 제외 · 2026-12-01 기준"`. `cost.stay`가 `null`이면 숙소 줄 대신 "숙소 가격 정보 없음". `cost.missing`에 `fee`·`food`가 있으면 "입장료(또는 식사) 가격 정보가 없어 제외" 안내를 붙인다.
-- 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`).
+- 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`), "블로그 후기 검색" 버튼(`naverBlogUrl`), 승인된 `blogLinks`(제목 링크, 최대 3개), 로그인 사용자에게 "블로그 글 추천하기"(`createBlogLink`, 제출 후 "관리자 확인 후 보입니다").
+- 여행지 상세·맛집·숙소 사진: `[image, ...images]`(null 제외)를 넘겨 보는 사진 목록으로 보여준다. TourAPI 사진은 자르거나 바꾸지 않는다(저작권 제3유형은 변경 금지).
+- 소개 글(`posts`)·후기 글은 `{text}`로만 출력한다.
 - 인접 여행지: `nearby`가 `[]`이면 섹션을 통째로 숨긴다.
 - 후기 글은 `{text}`로만 출력한다. `dangerouslySetInnerHTML` 금지.
 - 날짜: `visitedAt`은 이미 `"YYYY-MM-DD"`이므로 그대로 보여주거나 `formatDate`로 `"2026.11.20"`.
@@ -204,5 +218,5 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 | 1 | `npm run dev` 동작, Tailwind 테마 적용, 라우트 뼈대, `codes.js` 복사, mocks 3개 파일 |
 | 2 | Layout, Home, Conditions, Results가 가짜 응답으로 동작 |
 | 3 | PlaceDetail(맛집·숙소·인접·비용·후기 자리) 완성, `useAuth.js` 완성 |
-| 4 | `VITE_USE_MOCK=false`로 실제 서버 연결, RecordForm + 사진 업로드 |
-| 5 | 공개 후기 표시, 모바일 확인, Vercel 배포(`VITE_API_URL`=클라우드타입 시연 서버 주소) |
+| 4 | `VITE_USE_MOCK=false`로 실제 서버 연결, RecordForm + 사진 업로드, 상세의 사진 목록·블로그 링크, 소개 코너 3개 화면 |
+| 5 | AdminPage, 공개 후기 표시, 모바일 확인, Vercel 배포(`VITE_API_URL`=클라우드타입 시연 서버 주소) |
