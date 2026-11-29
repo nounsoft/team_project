@@ -12,7 +12,19 @@ export const OPERATION = {
   detail: 'detailCommon2', // 상세(소개글 등)
   nearby: 'locationBasedList2', // 좌표 주변 목록
   keyword: 'searchKeyword2', // 이름 검색
+  images: 'detailImage2', // 추가 사진(imageYN=Y 일반, N 음식점 메뉴)
 };
+
+// detailImage2 응답 → images 필드(schema.md v4): 대표 사진과 중복 빼고 최대 10개, http는 https로
+export function toImageUrls(items, mainImage, max = 10) {
+  const https = (u) => u.replace(/^http:\/\//, 'https://');
+  const main = mainImage ? https(mainImage) : null;
+  const urls = items
+    .map((x) => x.originimgurl)
+    .filter(Boolean)
+    .map(https);
+  return [...new Set(urls)].filter((u) => u !== main).slice(0, max);
+}
 // 위 이름·KorService2·REGION_LDONG은 2026-11-29 실제 호출로 동작 확인함
 
 // 두 좌표 사이 직선거리(km, 하버사인)

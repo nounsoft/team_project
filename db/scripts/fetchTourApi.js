@@ -1,6 +1,7 @@
 // TourAPI 수집 (db/AGENTS.md 7절)
 //   npm run fetch -- candidates --region gangwon [--limit 30]   → data/candidates/<지역>.csv
 //   npm run fetch -- details [--dry-run] [--prod] [--refresh]    → places.csv 기준으로 여행지·주변 맛집·숙소를 DB에 저장
+//   npm run fetch -- images [--dry-run] [--prod] [--refresh]     → DB의 여행지·맛집·숙소 추가 사진(images) 저장
 import { join } from 'node:path';
 import { REGIONS, isCode } from './lib/codes.js';
 import { command, getDb, has, isDryRun, option, run } from './lib/connect.js';
@@ -13,6 +14,7 @@ import {
   distanceKm,
   stripHtml,
   toBase,
+  toImageUrls,
 } from './lib/tourapi.js';
 import { isManualId, parsePlaceRow, parseRows } from './lib/validate.js';
 
@@ -154,7 +156,7 @@ async function details() {
       placeOps.push({
         updateOne: {
           filter: { _id },
-          update: { $set: set, $setOnInsert: { createdAt: now } },
+          update: { $set: set, $setOnInsert: { createdAt: now, images: [], isHidden: false } },
           upsert: true,
         },
       });
@@ -168,8 +170,14 @@ async function details() {
           upsert: true,
         },
       }));
-    const restaurantOps = upsertBases(restaurants, { menu: null, priceMin: null, priceMax: null });
-    const stayOps = upsertBases(stays, { type: 'etc', priceMin: null, priceMax: null });
+    const fresh = { images: [], isHidden: false }; // schema.md v4 기본값(사진은 images 명령으로)
+    const restaurantOps = upsertBases(restaurants, {
+      menu: null,
+      priceMin: null,
+      priceMax: null,
+      ...fresh,
+    });
+    const stayOps = upsertBases(stays, { type: 'etc', priceMin: null, priceMax: null, ...fresh });
 
     console.log(
       `여행지 ${placeOps.length}곳, 새 맛집 ${restaurantOps.length}곳, 새 숙소 ${stayOps.length}곳`,
@@ -194,9 +202,61 @@ async function details() {
   }
 }
 
+// 추가 사진(schema.md v4 images). 호출이 약 1,000번이라 하루 한도에 걸리면 받은 데까지 저장하고 멈춘다.
+// 다시 실행하면 cache 덕분에 남은 곳만 새로 호출한다.
+async function images() {
+  const { client, db } = await getDb();
+  try {
+    const now = new Date();
+    for (const [name, kinds] of [
+      ['places', ['Y']],
+      ['restaurants', ['N', 'Y']], // 맛집은 메뉴(음식) 사진을 앞에
+      ['stays', ['Y']],
+    ]) {
+      const coll = db.collection(name);
+      const docs = await coll.find({}, { projection: { image: 1 } }).toArray();
+      const ops = [];
+      let photos = 0;
+      try {
+        for (const d of docs) {
+          const items = [];
+          if (!isManualId(d._id))
+            for (const imageYN of kinds)
+              items.push(
+                ...(await callTourApi(
+                  OPERATION.images,
+                  { contentId: d._id, imageYN, numOfRows: 30, pageNo: 1 },
+                  { refresh },
+                )),
+              );
+          const urls = toImageUrls(items, d.image);
+          photos += urls.length;
+          ops.push({
+            updateOne: {
+              filter: { _id: d._id },
+              update: { $set: { images: urls, updatedAt: now } },
+            },
+          });
+        }
+      } finally {
+        console.log(`${name}: ${ops.length}/${docs.length}곳, 추가 사진 ${photos}장`);
+        if (!isDryRun && ops.length) await coll.bulkWrite(ops);
+      }
+      // v4 전에 만든 문서에는 isHidden이 없다(스크립트는 이미 있는 값은 바꾸지 않음)
+      if (!isDryRun)
+        await coll.updateMany({ isHidden: { $exists: false } }, { $set: { isHidden: false } });
+    }
+    if (isDryRun) console.log('--dry-run이라 DB에는 쓰지 않았습니다(받은 응답은 cache에 저장됨).');
+  } finally {
+    await client.close();
+  }
+}
+
 run(async () => {
   if (command === 'candidates') return candidates();
   if (command === 'details') return details();
+  if (command === 'images') return images();
   console.log('사용법: npm run fetch -- candidates --region <지역코드> [--limit 30]');
   console.log('        npm run fetch -- details [--dry-run] [--prod] [--refresh]');
+  console.log('        npm run fetch -- images [--dry-run] [--prod] [--refresh]');
 });

@@ -59,7 +59,7 @@
 `package.json`에 `"engines": { "node": "24.x" }`. 같은 폴더에 `.npmrc`(`save-exact=true`, `engine-strict=true`). 패키지를 설치하거나 바꾼 뒤에는 최상위에서 `npm run check:versions`.
 **Mongoose를 쓰지 않는다**, `backend/`의 파일을 import 하지 않는다. 두 폴더가 서로 얽히지 않게 하기 위해서다. 서버 호출은 Node 기본 `fetch`.
 
-`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`), `test`(`node --test`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
+`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`), `set-admin`(`node --env-file=.env scripts/setAdmin.js`, 사용: `npm run set-admin -- --email <이메일> [--revoke] [--dry-run]`), `test`(`node --test`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
 
 ## 4. 폴더와 파일
 
@@ -83,8 +83,9 @@ db/
     │   ├── csv.js           readCsv, writeCsv, splitList("a|b" → ["a","b"]), joinList
     │   └── validate.js      문서 하나를 schema.md 규칙으로 검사, 틀린 줄 번호와 이유를 모아 반환
     ├── (tests/lib.test.js)  위 검사·변환·안전장치 테스트 (db/tests/)
-    ├── fetchTourApi.js      후보 수집, 상세·주변 맛집·숙소 채우기 (7절)
+    ├── fetchTourApi.js      후보 수집, 상세·주변 맛집·숙소 채우기, 추가 사진(images) (7절)
     ├── importCsv.js         태그·가격 CSV → DB (8절)
+    ├── setAdmin.js          이메일 하나를 관리자(role: admin)로 지정·해제
     └── seedDemo.js          시연 계정·기록·후기 (9절)
 ```
 
@@ -117,6 +118,7 @@ db/
               4~5일차에 확장 여행지(최대 98곳: 시·도별 6곳, 전남광주 8곳)를 같은 탭에 더해 최대 132곳. 확장 몫은 태그·요약·입장료 필수, 맛집·숙소 가격은 되는 만큼
               details는 여행지 1곳에 TourAPI를 약 5번 호출한다. 하루 호출 한도(개발 계정)를 넘지 않게 나눠 돌린다(cache 덕분에 다시 돌리면 새 곳만 호출)
 ③ 상세 채우기  npm run fetch -- details --dry-run   (확인 후 --dry-run 빼고 실행)
+③-2 추가 사진 npm run fetch -- images --dry-run    (DB에 있는 모든 여행지·맛집·숙소. 확인 후 --dry-run 빼고 실행)
               → places.csv를 먼저 검사(틀리면 아무것도 안 함)하고, 각 id의 상세(소개·주소·좌표·사진·전화)를 받아
                 CSV 값(이름·한 줄 소개·태그·입장료 등. CSV가 이김)과 합쳐 places에 upsert. manual-* 행은 건너뜀(⑤에서 넣음)
               → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:
@@ -164,6 +166,8 @@ db/
 - 필드는 `schema.md` users·records 그대로(`agreedAt` 포함, `visitedAt`은 `Date`)
 - 실행할 때마다 시연 계정의 기록을 먼저 지우고 다시 만든다(시연 계정 것만)
 - 공개 후기 여러 개를 서로 다른 여행지에 넣어 상세 화면이 비지 않게 한다. 사진은 넣지 않는다(빈 배열)
+- 소개 글 2개(`posts`, 실제 여행지에 연결)와 검토 대기 블로그 링크 2개(`blogLinks` `pending`)도 시연 계정 것으로 만든다. 블로그 주소는 지어내지 않고 네이버 블로그 검색 주소를 쓴다(관리자 승인 화면 시연용)
+- 시연 계정은 `role`을 새로 만들 때만 `user`로 넣고(관리자로 바꿨으면 유지), `isBlocked: false`로 되돌린다
 
 ## 10. Atlas 설정 (1일차)
 

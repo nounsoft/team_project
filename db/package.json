@@ -9,6 +9,7 @@
     "fetch": "node --env-file=.env scripts/fetchTourApi.js",
     "import": "node --env-file=.env scripts/importCsv.js",
     "seed": "node --env-file=.env scripts/seedDemo.js",
+    "set-admin": "node --env-file=.env scripts/setAdmin.js",
     "test": "node --test"
   },
   "dependencies": {

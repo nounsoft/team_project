@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkTarget, dbNameFromUri } from '../scripts/lib/connect.js';
 import { joinList, splitList } from '../scripts/lib/csv.js';
-import { cleanTel, distanceKm, toBase } from '../scripts/lib/tourapi.js';
+import { cleanTel, distanceKm, toBase, toImageUrls } from '../scripts/lib/tourapi.js';
 
 test('거리: 서울시청–부산시청 약 325km', () => {
   const d = distanceKm({ lat: 37.5663, lng: 126.9779 }, { lat: 35.1798, lng: 129.075 });
@@ -135,4 +135,20 @@ test('TourAPI 항목 변환: 좌표·사진·전화', () => {
     source: 'tourapi',
   });
   assert.equal(cleanTel(''), null);
+});
+
+test('추가 사진: 대표 사진·중복 빼고 https로, 최대 개수', () => {
+  const items = [
+    { originimgurl: 'http://tong.visitkorea.or.kr/a.jpg' },
+    { originimgurl: 'https://tong.visitkorea.or.kr/b.jpg' },
+    { originimgurl: 'http://tong.visitkorea.or.kr/b.jpg' },
+    { originimgurl: '' },
+    { originimgurl: 'https://tong.visitkorea.or.kr/c.jpg' },
+  ];
+  assert.deepEqual(toImageUrls(items, 'http://tong.visitkorea.or.kr/a.jpg'), [
+    'https://tong.visitkorea.or.kr/b.jpg',
+    'https://tong.visitkorea.or.kr/c.jpg',
+  ]);
+  assert.deepEqual(toImageUrls(items, null, 1), ['https://tong.visitkorea.or.kr/a.jpg']);
+  assert.deepEqual(toImageUrls([], null), []);
 });
