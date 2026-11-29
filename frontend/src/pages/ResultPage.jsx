@@ -7,6 +7,7 @@ import PlaceCard from '../components/PlaceCard.jsx';
 import { AGE_GROUPS, COMPANIONS, PURPOSES } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 function Grid({ places, query }) {
   return (
@@ -23,6 +24,7 @@ function Grid({ places, query }) {
 export default function ResultPage() {
   const [params, setParams] = useSearchParams();
   const { isLoggedIn } = useAuth();
+  useTitle('추천 여행지');
   const query = {
     age: params.get('age') ?? '',
     purpose: params.get('purpose') ?? '',

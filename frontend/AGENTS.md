@@ -51,7 +51,11 @@ frontend/
 ├── package.json
 ├── .env.example          VITE_API_URL=http://localhost:4000 / VITE_USE_MOCK=true
 ├── vercel.json           { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }  ← 새로고침 시 404 방지
-├── index.html
+├── index.html            탭 아이콘·theme-color·description
+├── public/
+│   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 흰 핀 + 주황 점)
+│   ├── apple-touch-icon.png  폰 홈 화면 아이콘 180px
+│   └── placeholder.svg   사진이 없을 때 기본 이미지
 ├── vite.config.js        plugins: [react(), tailwindcss()]
 └── src/
     ├── main.jsx          <BrowserRouter><AuthProvider><App/></AuthProvider></BrowserRouter>
@@ -71,7 +75,9 @@ frontend/
     │   ├── records.js
     │   └── admin.js
     ├── hooks/
-    │   └── useAuth.js    AuthProvider + useAuth (6절)
+    │   ├── useAuth.js    AuthProvider + useAuth (6절)
+    │   ├── useApi.js     불러오기 → 로딩·오류·결과, reload
+    │   └── useTitle.js   탭 제목 "화면 이름 · 여행 가이드" (화면마다 첫 줄 근처에서 호출)
     ├── utils/
     │   ├── image.js      compressImage, thumbUrl (7절)
     │   ├── links.js      telUrl, naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
@@ -205,6 +211,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 ```
 
 - 컴포넌트에서 색은 `bg-primary`, `text-accent`처럼 테마 이름으로만 쓴다. `bg-[#123456]` 같은 임의 색 금지.
+- `public/favicon.svg`, `public/apple-touch-icon.png`, `index.html`의 `theme-color`는 CSS 변수를 쓸 수 없어 색을 직접 적었다. `@theme` 색을 바꾸면 이 세 곳도 함께 바꾼다(PNG는 SVG에서 다시 만든다).
 - 모바일(360px) 먼저 만들고 `md:`로 PC를 맞춘다.
 - 사진에는 `alt`(여행지·맛집 이름), 버튼은 최소 높이 44px, 아이콘만 있는 버튼에는 `aria-label`.
 - 서버(클라우드타입 무료)는 하루 한 번 멈추거나 잠깐 응답이 없을 수 있다. 네트워크 오류(`NETWORK_ERROR`)는 "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요" + 다시 시도 버튼으로 보여준다.

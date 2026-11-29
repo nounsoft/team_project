@@ -10,9 +10,11 @@ import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatDate, stars } from '../utils/format.js';
 import { thumbUrl } from '../utils/image.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 export default function MyPage() {
   const { user, logout } = useAuth();
+  useTitle('내 여행 앨범');
   const { loading, data, error, reload } = useApi(getMyRecords, []);
 
   return (

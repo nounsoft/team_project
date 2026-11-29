@@ -1,5 +1,6 @@
 import { Link, Route, Routes } from 'react-router';
 import Layout from './components/Layout.jsx';
+import { useTitle } from './hooks/useTitle.js';
 import RequireAuth from './components/RequireAuth.jsx';
 import AdminPage from './pages/AdminPage.jsx';
 import ConditionPage from './pages/ConditionPage.jsx';
@@ -13,6 +14,7 @@ import ResultPage from './pages/ResultPage.jsx';
 import StoryListPage from './pages/StoryListPage.jsx';
 
 function NotFound() {
+  useTitle('페이지를 찾을 수 없음');
   return (
     <div className="py-16 text-center">
       <p className="mb-4 text-lg">페이지를 찾을 수 없습니다</p>

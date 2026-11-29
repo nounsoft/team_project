@@ -6,6 +6,7 @@ import UsersTab from '../components/admin/UsersTab.jsx';
 import VenuesTab from '../components/admin/VenuesTab.jsx';
 import Loading from '../components/Loading.jsx';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const TABS = {
   venues: ['여행지·맛집·숙소', VenuesTab],
@@ -17,6 +18,7 @@ const TABS = {
 // 화면은 관리자에게만 보이지만, 실제 권한 검사는 서버가 한다
 export default function AdminPage() {
   const { user, loading } = useAuth();
+  useTitle('관리자');
   const [tab, setTab] = useState('venues');
   if (loading) return <Loading />;
   if (user?.role !== 'admin') return <Navigate to="/" replace />;

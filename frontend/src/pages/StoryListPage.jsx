@@ -6,11 +6,13 @@ import Loading from '../components/Loading.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import { REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
+import { useTitle } from '../hooks/useTitle.js';
 
 const button =
   'min-h-11 rounded-lg border border-gray-300 px-4 text-sm hover:bg-gray-50 disabled:opacity-40';
 
 export default function StoryListPage() {
+  useTitle('추천 글');
   const [params, setParams] = useSearchParams();
   const region = params.get('region') ?? '';
   const page = Math.max(1, Number(params.get('page')) || 1);
