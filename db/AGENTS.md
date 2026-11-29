@@ -121,6 +121,7 @@ db/
               → restaurantIds·stayIds가 비어 있으면 가까운 음식점 3곳·숙박 2곳을 골라 restaurants·stays에 upsert하고 id를 채움:
                 좌표 검색 3km → 10km로 찾고, 부족하면 같은 시·군·구 목록에서 직선거리로 계산해 채움
                 (제주 숙소처럼 좌표 검색에 잘 안 잡히는 곳이 있어서. 2026-11-29 실제 호출로 확인)
+              → restaurantIds·stayIds에 id를 직접 적었는데 DB에 없는 맛집·숙소는 TourAPI 상세로 받아 넣음(가격 없는 숙소를 바꿀 때)
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import

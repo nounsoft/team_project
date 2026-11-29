@@ -1,14 +1,14 @@
 ﻿id,name,region,summary,ages,purposes,companions,fee,hours,priceDate,restaurantIds,stayIds
 126508,경복궁,seoul,한복 입고 걷는 조선의 대표 궁궐,10s|20s|40s|50plus,culture|photo,solo|friends|couple|family,3000,"09:00-18:00 (계절별 다름, 화 휴무)",2026-11-29,,
 2650046,익선동 한옥거리,seoul,한옥 골목에 카페·맛집이 모인 거리,20s|30s,food|photo,friends|couple,0,점포별 다름,2026-11-29,,
-126081,해운대해수욕장,busan,"부산 대표 해변, 산책·해수욕·야경",10s|20s|30s|40s,healing|photo,friends|couple|family,0,상시 개방 (해수욕 6~9월 09:00-18:00),2026-11-29,,
-1997221,부산 감천문화마을,busan,알록달록 계단 마을과 골목 포토존,10s|20s|30s,photo|culture,solo|friends|couple,0,상시 개방,2026-11-29,,
-1871383,김광석다시그리기길,daegu,김광석 벽화와 노래가 흐르는 골목,20s|30s|40s,culture|photo,solo|friends|couple,0,상시 개방,2026-11-29,,
-128627,이월드,daegu,놀이기구와 83타워 전망이 있는 테마파크,10s|20s|30s,activity|photo,friends|couple|family,49000,10:00-21:00,2026-11-29,,
+126081,해운대해수욕장,busan,"부산 대표 해변, 산책·해수욕·야경",10s|20s|30s|40s,healing|photo,friends|couple|family,0,상시 개방 (해수욕 6~9월 09:00-18:00),2026-11-29,,2651240|3543041
+1997221,부산 감천문화마을,busan,알록달록 계단 마을과 골목 포토존,10s|20s|30s,photo|culture,solo|friends|couple,0,상시 개방,2026-11-29,,2651268|2548508
+1871383,김광석다시그리기길,daegu,김광석 벽화와 노래가 흐르는 골목,20s|30s|40s,culture|photo,solo|friends|couple,0,상시 개방,2026-11-29,,4152180|2770421
+128627,이월드,daegu,놀이기구와 83타워 전망이 있는 테마파크,10s|20s|30s,activity|photo,friends|couple|family,49000,10:00-21:00,2026-11-29,,2552570|143169
 127585,월미도,incheon,"바다 산책로와 놀이공원, 먹거리가 모인 섬",10s|20s|40s|50plus,food|activity,friends|couple|family,0,상시 개방,2026-11-29,,
 2465107,송도 센트럴파크,incheon,고층 빌딩 사이 수로를 따라 걷는 공원,20s|30s|40s,healing|photo,couple|family,0,상시 개방,2026-11-29,,
 129438,장태산자연휴양림,daejeon,메타세쿼이아 숲과 숲속 스카이웨이,30s|40s|50plus,healing|activity,couple|family,0,09:00-18:00 (계절별 다름),2026-11-29,,
-2779504,한빛탑,daejeon,엑스포 상징 탑과 음악분수 야경,10s|20s|40s,photo|culture,friends|family,0,09:30-17:40 (월 휴무),2026-11-29,,
+2779504,한빛탑,daejeon,엑스포 상징 탑과 음악분수 야경,10s|20s|40s,photo|culture,friends|family,0,09:30-17:40 (월 휴무),2026-11-29,,1933910|2948479
 127515,대왕암공원,ulsan,"해송림과 기암, 출렁다리가 있는 바닷가",30s|40s|50plus,healing|photo,solo|couple|family,0,상시 개방 (출렁다리 09:00-18:00),2026-11-29,,
 128202,태화강 국가정원,ulsan,십리대숲과 계절 꽃밭의 국가정원,20s|30s|50plus,healing|photo,solo|couple|family,0,상시 개방,2026-11-29,,
 1946955,세종호수공원,sejong,넓은 호수 둘레를 걷는 도심 공원,30s|40s|50plus,healing,solo|couple|family,0,05:00-23:00,2026-11-29,,
