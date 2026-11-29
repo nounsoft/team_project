@@ -7,7 +7,7 @@
 >
 > 충돌하면 `schema.md` → 이 파일 순서로 따른다. 이 폴더 밖의 파일은 고치지 않는다(읽기만). DB 담당이 프론트 담당을 겸하지만, 화면 작업은 따로 `frontend/` PR로 `frontend/AGENTS.md`를 따른다.
 >
-> **작업 흐름:** 구현은 Opus 5.5(추론 강도 중간), 검증은 Gemini4 Neon Medium이 하고, 문제가 나오면 Opus 5.5가 고친 뒤 Gemini가 다시 검증한다(최상위 `AGENTS.md` 4절 "AI 작업 흐름").
+> **작업 흐름:** 구현은 Opus 5.5(추론 강도 중간), 검증은 Gemini4 Neon Medium이 하고, 문제가 나오면 Opus 5.5가 고친 뒤 Gemini가 다시 검증한다(최상위 `AGENTS.md` 4절 "AI 작업 흐름", 백엔드 외 모든 PR에 적용).
 
 ## 1. 맡은 일
 
