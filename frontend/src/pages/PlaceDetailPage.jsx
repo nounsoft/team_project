@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getPlace } from '../api/places.js';
@@ -5,6 +6,7 @@ import CostSummary from '../components/CostSummary.jsx';
 import CourseSection from '../components/CourseSection.jsx';
 import CrowdChart from '../components/CrowdChart.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import MapModal from '../components/MapModal.jsx';
 import Loading from '../components/Loading.jsx';
 import MoreText from '../components/MoreText.jsx';
 import PhotoStrip from '../components/PhotoStrip.jsx';
@@ -54,6 +56,7 @@ export default function PlaceDetailPage() {
   const [params] = useSearchParams();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getPlace(id), [id, isLoggedIn]);
+  const [showMap, setShowMap] = useState(false);
   useTitle(data?.place.name);
 
   if (loading) return <Loading />;
@@ -77,6 +80,17 @@ export default function PlaceDetailPage() {
 
   return (
     <article className="space-y-8">
+      {showMap && (
+        <MapModal
+          title={place.name}
+          markers={[
+            { kind: 'place', ...place },
+            ...restaurants.map((r) => ({ kind: 'restaurant', ...r })),
+            ...stays.map((s) => ({ kind: 'stay', ...s })),
+          ].filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lng))}
+          onClose={() => setShowMap(false)}
+        />
+      )}
       <PhotoStrip urls={[place.image, ...place.images]} alt={place.name} />
 
       <header className="space-y-2">
@@ -100,6 +114,9 @@ export default function PlaceDetailPage() {
             다녀왔어요
           </Link>
           <WishButton key={place.id} placeId={place.id} wished={wished} />
+          <button type="button" onClick={() => setShowMap(true)} className={linkButton}>
+            지도에서 보기
+          </button>
           <a href={naverMapUrl(place.name, place.region)} {...mapPopup} className={linkButton}>
             네이버 지도
           </a>
