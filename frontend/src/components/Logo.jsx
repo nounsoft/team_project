@@ -25,6 +25,15 @@ function Paw({ x, y, size, angle, className, opacity }) {
   );
 }
 
+// 발바닥 하나(다른 화면의 도장·배지용). 색은 className(fill-*)으로
+export function PawIcon({ className = 'size-5 fill-primary' }) {
+  return (
+    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
+      <Paw x={0} y={0} size={100} angle={0} />
+    </svg>
+  );
+}
+
 export default function Logo() {
   return (
     <span className="flex items-center gap-1.5">
