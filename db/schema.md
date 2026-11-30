@@ -13,6 +13,7 @@
 | v4 | 2026-11-29 | 관리자·블로그 링크·추가 사진: `places`·`restaurants`·`stays`에 `images`·`isHidden`, `users`에 `role`·`isBlocked`, `records`에 `isHiddenByAdmin`, 새 컬렉션 `blogLinks`, "2-1. 누가 무엇을 쓰나(CRUD)", 코드 `ROLES`·`LINK_TARGETS` | DB 담당·팀장(팀원 합류 전) |
 | v5 | 2026-11-29 | 전체 구도 확정(사이트 = 전국 여행지 소개 + 회원 여행 앨범): `records`를 여행 앨범으로 넓힘(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 글 3,000자, 사진 20장, 공개하면 추천 글). `posts` 컬렉션 없앰(앨범과 겹침, 4일차 전이라 삭제 허용). `blogLinks`는 관리자만(`status`·`reviewedAt`·코드 `REVIEW_STATUSES` 없앰) | DB 담당·팀장(팀원 합류 전) |
 | v6 | 2026-11-29 | 계산 규칙만: 예상 비용 `cost`에서 맛집·숙소의 `priceMin`·`priceMax` 중 한쪽만 있으면 남은 값으로 대체해 `min <= max`를 유지. 필드·코드 값 변경 없음 | DB 담당·팀장 작성, 백엔드 담당 승인 대기 |
+| v7 | 2026-11-30 | 사진 보관 규칙만: `places`·`restaurants`·`stays`의 TourAPI 사진(`image`·`images`)을 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사해 그 주소를 저장("TourAPI 사진 보관"). 필드·타입·코드 값 변경 없음 | DB 담당·팀장 작성, 백엔드 담당 승인 대기 |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -79,8 +80,8 @@
 | `hours` | string \| null | | 예: `"09:00-18:00"`, 모르면 `null` |
 | `tel` | string \| null | | 대표 전화(예: `"033-123-4567"`). TourAPI `tel`, 비어 있으면 `null` |
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
-| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
-| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만(v7부터 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사한 주소, "TourAPI 사진 보관" 참고), 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`을 Cloudinary로 복사한 주소), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 추천·상세·인접 여행지에서 빠짐(삭제 대신 숨김) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
 | `purposes` | string[] | 예 | `purpose` 코드, 1개 이상 |
@@ -101,8 +102,8 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `menu` | string \| null | | 대표 메뉴 |
-| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
-| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`, 맛집은 음식 사진 포함), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만(v7부터 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사한 주소, "TourAPI 사진 보관" 참고), 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`, 맛집은 음식 사진 포함. Cloudinary로 복사한 주소), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
 | `priceMin`, `priceMax` | number \| null | | 1인 한 끼 가격(원), `priceMin <= priceMax` |
@@ -118,8 +119,8 @@
 | `_id` | string | 예 | 위 `_id` 규칙 |
 | `name` | string | 예 | |
 | `type` | string | 예 | `stayType` 코드 |
-| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만, 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
-| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만(v7부터 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사한 주소, "TourAPI 사진 보관" 참고), 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
+| `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`를 Cloudinary로 복사한 주소), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 상세 화면 목록에서 빠짐 |
 | `tel` | string \| null | | 전화번호. TourAPI `tel`, 비어 있으면 `null` |
 | `priceMin`, `priceMax` | number \| null | | 1박 **객실** 가격(원, 1인 가격 아님) |
@@ -182,6 +183,7 @@
 | `blogLinks` | 관리자 | 누구나 | 하지 않음(지우고 다시 만듦) | 관리자 |
 
 - 12/4(금)에 `travel_prod`에 실제 데이터를 넣은 뒤에는 여행지·맛집·숙소 수정을 **관리자 화면에서만** 한다. CSV를 다시 가져오거나 `fetch details`를 기존 여행지에 다시 돌리면 관리자가 고친 값(태그·소개·가격·이름·사진)을 덮어쓰므로, 그 뒤 DB 스크립트는 새 여행지 추가에만 쓴다(`places.csv`에 새 행만 남기고 `details`, 그다음 `images`). `fetch images`는 `images`가 비어 있는 TourAPI 문서만 채우고(직접 입력 문서와 이미 사진이 있는 문서는 건드리지 않음), 전부 다시 받을 때만 `--all`을 붙인다(6일차 뒤에는 금지).
+- **TourAPI 사진 보관(v7):** TourAPI 사진은 관광공사 서버 주소를 그대로 쓰지 않고, DB 스크립트(`npm run copy-images`)가 우리 Cloudinary `travel-guide/tourapi/<원본 주소의 SHA-1 앞 20자>`로 **원본 그대로**(자르기·크기 조정·형식 변환 없이) 복사한 주소를 저장한다. 공공누리 제3유형(변경 금지) 사진이 섞여 있어 화면도 이 폴더 사진에는 Cloudinary 변환을 붙이지 않고, 출처 "자료 출처: 한국관광공사"는 그대로 표시한다. `fetch details`·`fetch images`를 다시 돌리면 관광공사 주소가 다시 들어오므로 그 뒤에 `copy-images`를 한 번 더 돌린다(같은 사진은 같은 이름이라 Cloudinary에 늘지 않음). 회원 앨범 사진은 따로 `travel-guide/records/`다.
 - 차단(`isBlocked: true`)된 회원은 로그인·로그인이 필요한 모든 요청이 403이다(자기 앨범 삭제만 예외). 숨긴(`isHidden`) 맛집·숙소는 상세 목록과 예상 비용 계산에서 뺀다.
 
 ## 3. 계산 규칙 (백엔드가 계산, 화면은 표시만)
@@ -350,8 +352,8 @@ export const isCode = (map, value) => Object.prototype.hasOwnProperty.call(map, 
   "hours": "09:00-18:00",
   "tel": "033-000-0000",
   "fee": 0,
-  "image": "https://tong.visitkorea.or.kr/...",
-  "images": ["https://tong.visitkorea.or.kr/..."],
+  "image": "https://res.cloudinary.com/<cloudName>/image/upload/v1/travel-guide/tourapi/....jpg",
+  "images": ["https://res.cloudinary.com/<cloudName>/image/upload/v1/travel-guide/tourapi/....jpg"],
   "ages": ["20s", "30s"],
   "purposes": ["photo", "healing"],
   "companions": ["friends", "couple"],
