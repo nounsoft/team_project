@@ -146,6 +146,10 @@ router.put('/:id', requireAuth(), validateRecordBody, async (req, res) => {
   }
 
   await record.save();
+  // 여행지에 연결했으면 찜에서 뺀다(api.md 5절)
+  if ('placeId' in body && body.placeId) {
+    await User.updateOne({ _id: req.user.id }, { $pull: { wishPlaceIds: body.placeId } });
+  }
   res.json({ data: { record: toRecord(record) } });
 });
 

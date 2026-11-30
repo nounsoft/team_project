@@ -218,6 +218,11 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 ```
 `CLOUDINARY_API_SECRET`은 응답에 절대 넣지 않는다.
 
+찜·혼잡도(api.md v5, schema.md v8):
+- `routes/wishes.js`: `GET /api/wishes`(최근 찜 순, 숨긴 여행지 제외), `PUT`·`DELETE /api/wishes/:placeId`(PUT은 여행지 확인 → 이미 찜이면 200 → 100개면 400 → `$addToSet`, DELETE는 `$pull`, 없어도 200). 모델 `User.wishPlaceIds`
+- PlaceSummary·상세에 `wished`(`toPlaceSummary(place, { wished })`). 앨범을 만들거나 `placeId`로 연결하면 그 사용자 찜에서 `$pull`
+- 상세 `crowd`: `Place.crowd` 중 `date >= todayKst()`인 것 날짜순 최대 7개(DB 스크립트가 채움, 없으면 `[]`)
+
 ## 8. 입력 검증 (`middleware/validate.js`)
 
 서버가 마지막 방어선이다. 화면이 검사했더라도 다시 검사한다. 틀리면 `ApiError(400, 'VALIDATION_ERROR', '<무엇이 틀렸는지 한국어>')`.
@@ -242,6 +247,7 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 | images | 배열, 20개 이하, 각 항목 `url`이 `https://res.cloudinary.com/${CLOUDINARY_CLOUD_NAME}/image/upload/`로 시작, `publicId`가 `travel-guide/records/`로 시작 |
 | restaurants, stays | 배열, 각각 5개·3개 이하, 각 항목 `name` 공백 제거 후 1~50자, `url`은 `null` 또는 `https://`로 시작하는 500자 이하 문자열 |
 | isPublic | boolean |
+| expenses (v8) | 배열 20개 이하, 각 항목 `category` `isCode(EXPENSE_CATEGORIES)`, `amount` 0~10,000,000 정수(`validateExpenses`) |
 | blogLink(관리자) | targetType `isCode(LINK_TARGETS)`, url `https://`로 시작·500자 이하, title 1~100자 |
 | q(여행지 검색) | 문자열, 공백 제거 후 1~30자 |
 | page | 없으면 1, 1 이상 정수 |
