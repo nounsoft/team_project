@@ -9,7 +9,7 @@ import { Restaurant } from '../models/Restaurant.js';
 import { Stay } from '../models/Stay.js';
 import { User } from '../models/User.js';
 import { estimateCost } from '../utils/cost.js';
-import { todayKst } from '../utils/date.js';
+import { upcomingCrowd } from '../utils/date.js';
 import { haversineKm } from '../utils/distance.js';
 import { ApiError } from '../utils/errors.js';
 import { trusted } from '../utils/filter.js';
@@ -198,12 +198,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
       reviews,
       visited: visited.has(String(place._id)),
       wished: wished.has(String(place._id)),
-      // 오늘(한국 시간)부터 7일(api.md v5)
-      crowd: (place.crowd ?? [])
-        .filter((c) => c.date >= todayKst())
-        .sort((a, b) => a.date.localeCompare(b.date))
-        .slice(0, 7)
-        .map(({ date, rate }) => ({ date, rate })),
+      crowd: upcomingCrowd(place.crowd),
     },
   });
 });

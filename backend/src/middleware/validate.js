@@ -148,7 +148,13 @@ export function validateExpenses(list) {
     throw new ApiError(400, 'VALIDATION_ERROR', '경비는 20개까지 적을 수 있습니다');
   }
   return list.map((e) => {
-    if (!e || typeof e !== 'object' || !isCode(EXPENSE_CATEGORIES, e.category)) {
+    // 문자열을 먼저 확인한다(['food'] 같은 배열도 isCode를 통과해 버림)
+    if (
+      !e ||
+      typeof e !== 'object' ||
+      typeof e.category !== 'string' ||
+      !isCode(EXPENSE_CATEGORIES, e.category)
+    ) {
       throw new ApiError(400, 'VALIDATION_ERROR', '경비 항목을 확인해 주세요');
     }
     if (!Number.isInteger(e.amount) || e.amount < 0 || e.amount > 10_000_000) {

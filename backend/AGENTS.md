@@ -65,7 +65,7 @@ backend/
 │   ├── constants/
 │   │   └── codes.js    db/schema.md "codes.js 원본"을 그대로 복사 (직접 수정 금지)
 │   ├── models/         User.js, Place.js, Restaurant.js, Stay.js, Record.js(여행 앨범), BlogLink.js (5절)
-│   ├── routes/         auth.js, places.js, records.js(앨범·추천 글), uploads.js, admin.js (7절)
+│   ├── routes/         auth.js, places.js, records.js(앨범·추천 글), uploads.js, admin.js, wishes.js(찜, api v5) (7절)
 │   ├── middleware/
 │   │   ├── auth.js     requireAuth, optionalAuth, requireAdmin (6절)
 │   │   ├── validate.js 검증 함수 (8절)
@@ -221,7 +221,8 @@ const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINA
 찜·혼잡도(api.md v5, schema.md v8):
 - `routes/wishes.js`: `GET /api/wishes`(최근 찜 순, 숨긴 여행지 제외), `PUT`·`DELETE /api/wishes/:placeId`(PUT은 여행지 확인 → 이미 찜이면 200 → 100개면 400 → `$addToSet`, DELETE는 `$pull`, 없어도 200). 모델 `User.wishPlaceIds`
 - PlaceSummary·상세에 `wished`(`toPlaceSummary(place, { wished })`). 앨범을 만들거나 `placeId`로 연결하면 그 사용자 찜에서 `$pull`
-- 상세 `crowd`: `Place.crowd` 중 `date >= todayKst()`인 것 날짜순 최대 7개(DB 스크립트가 채움, 없으면 `[]`)
+- 상세 `crowd`: `upcomingCrowd(place.crowd)`(`utils/date.js`) = 오늘~오늘+6일만 날짜순 최대 7개(DB 스크립트가 채움, 없으면 `[]`)
+- `app.js`에 `app.use('/api/wishes', wishesRoutes)`
 
 ## 8. 입력 검증 (`middleware/validate.js`)
 

@@ -7,7 +7,7 @@ import {
   validateVisitedAtValue,
 } from '../src/middleware/validate.js';
 import { ApiError } from '../src/utils/errors.js';
-import { todayKst } from '../src/utils/date.js';
+import { addDays, todayKst, upcomingCrowd } from '../src/utils/date.js';
 
 function expectReject(fn) {
   try {
@@ -59,5 +59,18 @@ describe('validate', () => {
     expectReject(() => validateExpenses([{ category: 'food', amount: 10_000_001 }]));
     expectReject(() => validateExpenses(Array(21).fill({ category: 'etc', amount: 0 })));
     expectReject(() => validateExpenses('x'));
+    expectReject(() => validateExpenses([{ category: ['food'], amount: 1 }]));
+  });
+  it('혼잡도: 오늘~오늘+6일만 날짜순 최대 7개', () => {
+    expect(addDays('2026-12-30', 3)).toBe('2027-01-02');
+    const crowd = ['2026-12-09', '2026-11-30', '2026-12-01', '2026-12-07', '2026-12-08'].map(
+      (date, i) => ({ date, rate: i * 10, _extra: 1 }),
+    );
+    expect(upcomingCrowd(crowd, '2026-12-01').map((c) => c.date)).toEqual([
+      '2026-12-01',
+      '2026-12-07',
+    ]);
+    expect(upcomingCrowd(undefined, '2026-12-01')).toEqual([]);
+    expect(Object.keys(upcomingCrowd(crowd, '2026-12-01')[0])).toEqual(['date', 'rate']);
   });
 });
