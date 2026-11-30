@@ -175,7 +175,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 5. 사진 파일을 우리 서버(`/api/records`)로 보내지 않는다.
 6. 올리는 동안 `onBusyChange(true)`로 알리고, 앨범 폼은 그동안 저장 버튼을 잠근다(올리는 중에 저장하면 그 사진이 앨범에서 빠진다).
 
-**썸네일 `thumbUrl(url, width = 400)`**: 주소에 `/image/upload/`가 있으면(Cloudinary) 그 뒤에 `w_<width>,c_fill,q_auto,f_auto/`를 넣는다. 아니면(TourAPI 사진) 그대로 돌려준다. `null`이면 기본 이미지를 보여준다.
+**썸네일 `thumbUrl(url, width = 400)`**: 회원이 올린 사진(Cloudinary `/image/upload/` + `/travel-guide/records/`)이면 `/image/upload/` 뒤에 `w_<width>,c_fill,q_auto,f_auto/`를 넣는다. 그 밖(TourAPI 사진. `db/schema.md` v7부터 Cloudinary `travel-guide/tourapi/`에 복사돼 있어도)은 그대로 돌려준다(저작권 제3유형은 변경 금지). `null`이면 기본 이미지를 보여준다.
 
 **지도 링크 (`utils/links.js`)**: 이름 앞에 지역 한글명을 붙여 검색한다.
 - `telUrl(tel)` → `tel:` + 숫자와 하이픈만 남긴 번호. `tel`이 `null`이면 전화 버튼을 숨긴다
