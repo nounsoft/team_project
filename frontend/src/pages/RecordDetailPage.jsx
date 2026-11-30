@@ -5,6 +5,7 @@ import { getRecord } from '../api/records.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Loading from '../components/Loading.jsx';
 import PhotoStrip from '../components/PhotoStrip.jsx';
+import ExpenseSummary from '../components/ExpenseSummary.jsx';
 import PlaceLinkList from '../components/PlaceLinkList.jsx';
 import RecordActions from '../components/RecordActions.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
@@ -83,6 +84,7 @@ export default function RecordDetailPage() {
           <PlaceLinkList items={record.stays} region={record.region} />
         </section>
       )}
+      {isMine && record.expenses?.length > 0 && <ExpenseSummary record={record} />}
     </article>
   );
 }

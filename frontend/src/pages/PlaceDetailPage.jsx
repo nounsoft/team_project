@@ -3,6 +3,7 @@ import { errorMessage } from '../api/client.js';
 import { getPlace } from '../api/places.js';
 import CostSummary from '../components/CostSummary.jsx';
 import CourseSection from '../components/CourseSection.jsx';
+import CrowdChart from '../components/CrowdChart.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Loading from '../components/Loading.jsx';
 import MoreText from '../components/MoreText.jsx';
@@ -12,6 +13,7 @@ import RestaurantList from '../components/RestaurantList.jsx';
 import ReviewList from '../components/ReviewList.jsx';
 import StayList from '../components/StayList.jsx';
 import TagList from '../components/TagList.jsx';
+import WishButton from '../components/WishButton.jsx';
 import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -64,7 +66,7 @@ export default function PlaceDetailPage() {
     );
   }
 
-  const { place, restaurants, stays, nearby, cost, reviews, visited } = data;
+  const { place, restaurants, stays, nearby, cost, reviews, visited, wished, crowd = [] } = data;
   const recordPath = `/places/${place.id}/record`;
   const tel = telUrl(place.tel);
   const info = [
@@ -97,6 +99,7 @@ export default function PlaceDetailPage() {
           >
             다녀왔어요
           </Link>
+          <WishButton key={place.id} placeId={place.id} wished={wished} />
           <a href={naverMapUrl(place.name, place.region)} {...mapPopup} className={linkButton}>
             네이버 지도
           </a>
@@ -110,6 +113,12 @@ export default function PlaceDetailPage() {
           )}
         </div>
       </header>
+
+      {crowd.length > 0 && (
+        <Section title="혼잡도 예측">
+          <CrowdChart crowd={crowd} />
+        </Section>
+      )}
 
       <Section title="예상 비용">
         <CostSummary cost={cost} />

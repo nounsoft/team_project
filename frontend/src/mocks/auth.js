@@ -23,6 +23,7 @@ export async function signup({ email, password, nickname, ageGroup, agreed }) {
     ageGroup,
     role: 'user',
     isBlocked: false,
+    wishPlaceIds: [],
     createdAt: now(),
   };
   db.users.push(user);
