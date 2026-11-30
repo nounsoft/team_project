@@ -14,6 +14,7 @@
 | v5 | 2026-11-29 | 전체 구도 확정(사이트 = 전국 여행지 소개 + 회원 여행 앨범): `records`를 여행 앨범으로 넓힘(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 글 3,000자, 사진 20장, 공개하면 추천 글). `posts` 컬렉션 없앰(앨범과 겹침, 4일차 전이라 삭제 허용). `blogLinks`는 관리자만(`status`·`reviewedAt`·코드 `REVIEW_STATUSES` 없앰) | DB 담당·팀장(팀원 합류 전) |
 | v6 | 2026-11-29 | 계산 규칙만: 예상 비용 `cost`에서 맛집·숙소의 `priceMin`·`priceMax` 중 한쪽만 있으면 남은 값으로 대체해 `min <= max`를 유지. 필드·코드 값 변경 없음 | DB 담당·팀장 작성, 백엔드 담당 승인 대기 |
 | v7 | 2026-11-30 | 사진 보관 규칙만: `places`·`restaurants`·`stays`의 TourAPI 사진(`image`·`images`)을 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사해 그 주소를 저장("TourAPI 사진 보관"). 필드·타입·코드 값 변경 없음 | DB 담당·팀장 작성, 백엔드 담당 승인 대기 |
+| v8 | 2026-12-01 | 필드 추가만: `users.wishPlaceIds`(찜), `places.crowd`(혼잡도 예측), `records.expenses` 사용 시작(최대 20개·금액 범위). 2-1 CRUD 표에 찜·혼잡도 | DB 담당·팀장 작성 |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: schema.md vN"을 적는다.
@@ -62,6 +63,7 @@
 | `agreedAt` | Date | 예 | 개인정보 수집 동의 시각 |
 | `role` | string | 예 | `role` 코드, 기본 `"user"`. `"admin"`은 DB 담당이 스크립트로만 지정(가입·API로 바꿀 수 없음) |
 | `isBlocked` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 로그인·글쓰기 불가 |
+| `wishPlaceIds` | string[] | | (v8) 찜한 여행지 `_id`, 찜한 순서(최근이 끝). 기본 `[]`, 최대 100개, 중복 없음. 그 여행지로 앨범을 만들면 빠진다 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
 인덱스: `{ email: 1 }` unique
@@ -82,6 +84,7 @@
 | `fee` | number \| null | | 입장료(원). 0 = 무료 |
 | `image` | string \| null | | 대표 사진 URL. TourAPI 문서는 TourAPI 사진만(v7부터 우리 Cloudinary `travel-guide/tourapi/`에 원본 그대로 복사한 주소, "TourAPI 사진 보관" 참고), 직접 입력(`manual`) 문서는 관리자가 출처가 분명한(이용 허락이 있는) 사진 주소만 넣는다, 없으면 `null` |
 | `images` | string[] | | 추가 사진 URL(TourAPI `detailImage2`의 `originimgurl`을 Cloudinary로 복사한 주소), 최대 10개, `image`와 겹치지 않음, 없으면 `[]` |
+| `crowd` | `{ date, rate }[]` | | (v8) 혼잡도 예측. 관광공사 "관광지 집중률 방문자 추이 예측" API를 DB 스크립트(`npm run fetch -- crowd`)가 채움. `date`는 `"YYYY-MM-DD"`, `rate`는 0~100 숫자(클수록 붐빔). 날짜순, 기본 `[]`. 이 API에 없는 여행지는 `[]` |
 | `isHidden` | boolean | 예 | 기본 `false`. 관리자가 숨기면 추천·상세·인접 여행지에서 빠짐(삭제 대신 숨김) |
 | `ages` | string[] | 예 | `ageGroup` 코드, 1개 이상 |
 | `purposes` | string[] | 예 | `purpose` 코드, 1개 이상 |
@@ -149,7 +152,7 @@
 | `stays` | `{ name, url }[]` | | 0~3개. 내가 묵은 숙소. 규칙은 `restaurants`와 같음 |
 | `isPublic` | boolean | 예 | 기본 `false`. `true`면 추천 글(누구나 봄), `false`면 나만 봄 |
 | `isHiddenByAdmin` | boolean | 예 | 기본 `false`. 관리자가 `true`로 바꾸면 공개여도 안 보임(작성자 본인에게는 보임) |
-| `expenses` | `{ category, amount }[]` | | (시간 남으면) `category`는 `expenseCategory` 코드, `amount`는 0 이상 정수 |
+| `expenses` | `{ category, amount }[]` | | (v8부터 사용) 0~20개. `category`는 `expenseCategory` 코드, `amount`는 0~10,000,000 정수(원, 함께 간 사람 전체 금액). 본인 앨범에서만 보이고 추천 글(Review)에는 넣지 않는다 |
 | `createdAt`, `updatedAt` | Date | 자동 | |
 
 인덱스: `{ userId: 1, visitedAt: -1 }`(내 앨범 최신 방문순, 내가 가본 곳), `{ placeId: 1, isPublic: 1, createdAt: -1 }`(여행지 상세의 추천 글), `{ isPublic: 1, isHiddenByAdmin: 1, region: 1, createdAt: -1 }`(추천 글 코너 목록)
@@ -177,8 +180,8 @@
 
 | 컬렉션 | 만들기(C) | 읽기(R) | 고치기(U) | 지우기(D) |
 | --- | --- | --- | --- | --- |
-| `users` | 회원가입(누구나). 시연 계정은 DB 스크립트 | 본인(`/me`), 관리자(목록) | 본인 정보 수정은 하지 않음. 관리자는 `isBlocked`만. `role`은 DB 스크립트만 | 하지 않음 |
-| `places`·`restaurants`·`stays` | DB 스크립트(TourAPI·CSV), 관리자(직접 입력, `manual-<지역코드>-<번호>` id, `source: "manual"`) | 누구나(`isHidden: false`만), 관리자(숨긴 것 포함) | DB 스크립트, 관리자 | 지우지 않는다. 관리자가 `isHidden: true`로 숨김(기록이 `placeId`를 가리키므로) |
+| `users` | 회원가입(누구나). 시연 계정은 DB 스크립트 | 본인(`/me`), 관리자(목록) | 본인 정보 수정은 하지 않음(v8: 본인의 `wishPlaceIds`만 찜 API로). 관리자는 `isBlocked`만. `role`은 DB 스크립트만 | 하지 않음 |
+| `places`·`restaurants`·`stays` | DB 스크립트(TourAPI·CSV, v8 `places.crowd`는 DB 스크립트만), 관리자(직접 입력, `manual-<지역코드>-<번호>` id, `source: "manual"`) | 누구나(`isHidden: false`만), 관리자(숨긴 것 포함) | DB 스크립트, 관리자 | 지우지 않는다. 관리자가 `isHidden: true`로 숨김(기록이 `placeId`를 가리키므로) |
 | `records`(앨범) | 로그인 사용자(차단 안 된) | 본인(비공개 포함), 누구나(추천 글 = `isPublic && !isHiddenByAdmin`, 숨긴 여행지에 연결된 것·차단 회원 것 제외), 관리자(공개 앨범 전부, 숨긴 것 포함. 비공개는 못 봄) | 본인(내용·공개 여부, 차단되면 못 고침), 관리자(`isHiddenByAdmin`, 직접 입력 앨범을 공식 여행지에 연결하는 `placeId`) | 본인(차단돼도 가능) |
 | `blogLinks` | 관리자 | 누구나 | 하지 않음(지우고 다시 만듦) | 관리자 |
 
