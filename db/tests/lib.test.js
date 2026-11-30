@@ -169,3 +169,42 @@ test('직접 입력 id: 지역 부분이 실제 지역 코드여야 함', () => 
   assert.equal(idError('manual-mars-01'), true);
   assert.equal(idError('manual-jeju-3'), true);
 });
+
+test('cloudinary: 서명은 Cloudinary 문서 예시와 같다', async () => {
+  const { sign } = await import('../scripts/lib/cloudinary.js');
+  const params = {
+    eager: 'w_400,h_300,c_pad|w_260,h_200,c_crop',
+    public_id: 'sample_image',
+    timestamp: 1315060510,
+  };
+  assert.equal(sign(params, 'abcd'), 'bfd09f95f331f558cbd1320e67aa8d488770583e');
+});
+
+test('cloudinary: TourAPI 주소만 고르고, http·https는 같은 public_id', async () => {
+  const { isTourApiUrl, publicIdFor } = await import('../scripts/lib/cloudinary.js');
+  assert.equal(isTourApiUrl('https://tong.visitkorea.or.kr/cms/a.jpg'), true);
+  assert.equal(isTourApiUrl('https://res.cloudinary.com/x/image/upload/a.jpg'), false);
+  assert.equal(isTourApiUrl(null), false);
+  const a = publicIdFor('http://tong.visitkorea.or.kr/cms/a.jpg');
+  assert.equal(a, publicIdFor('https://tong.visitkorea.or.kr/cms/a.jpg'));
+  assert.match(a, /^travel-guide\/tourapi\/[0-9a-f]{20}$/);
+});
+
+test('cloudinary: replaceUrls는 바꾼 주소만 교체하고 대표 사진과 겹치는 추가 사진을 뺀다', async () => {
+  const { replaceUrls } = await import('../scripts/lib/cloudinary.js');
+  const map = new Map([
+    ['https://tong/a', 'https://res/A'],
+    ['https://tong/b', 'https://res/B'],
+  ]);
+  assert.deepEqual(
+    replaceUrls({ image: 'https://tong/a', images: ['https://tong/b', 'https://tong/c'] }, map),
+    { image: 'https://res/A', images: ['https://res/B', 'https://tong/c'] },
+  );
+  // fetch images를 다시 돌려 대표 사진과 같은 원본이 추가 사진에 다시 들어온 경우
+  assert.deepEqual(replaceUrls({ image: 'https://res/A', images: ['https://tong/a'] }, map), {
+    image: 'https://res/A',
+    images: [],
+  });
+  assert.equal(replaceUrls({ image: 'https://res/A', images: [] }, map), null);
+  assert.equal(replaceUrls({ image: null }, map), null);
+});
