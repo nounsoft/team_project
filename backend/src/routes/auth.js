@@ -10,11 +10,9 @@ import { toUser } from '../utils/serialize.js';
 const router = Router();
 
 function signToken(user) {
-  return jwt.sign(
-    { sub: String(user._id), nickname: user.nickname },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '1d' },
-  );
+  return jwt.sign({ sub: String(user._id), nickname: user.nickname }, process.env.JWT_SECRET, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '1d',
+  });
 }
 
 router.post('/signup', validateSignup, async (req, res) => {

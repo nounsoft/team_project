@@ -15,7 +15,12 @@ export function scorePlace(place, { age, purpose, companion }) {
  * similar: items < 3일 때 하나만 일치, 최대 6곳
  * 정렬: 점수 내림차순 → 이름 가나다순
  */
-export function recommend(places, { age, purpose, companion }, visitedIds = new Set(), includeVisited = false) {
+export function recommend(
+  places,
+  { age, purpose, companion },
+  visitedIds = new Set(),
+  includeVisited = false,
+) {
   const scored = places
     .filter((p) => includeVisited || !visitedIds.has(String(p._id ?? p.id)))
     .map((place) => {

@@ -158,7 +158,11 @@ function validatePlaceLinks(list, label, max) {
     if (url != null) {
       assertString(url, `${label} 주소`);
       if (!url.startsWith('https://') || url.length > 500) {
-        throw new ApiError(400, 'VALIDATION_ERROR', `${label} 주소는 https://로 시작하는 500자 이하여야 합니다`);
+        throw new ApiError(
+          400,
+          'VALIDATION_ERROR',
+          `${label} 주소는 https://로 시작하는 500자 이하여야 합니다`,
+        );
       }
     }
     return { name, url };

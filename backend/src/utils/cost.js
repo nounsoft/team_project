@@ -21,16 +21,8 @@ export function estimateCost(place, restaurants, stays) {
   const hasStay = stayMins.length > 0 || stayMaxs.length > 0;
   if (!hasStay) missing.push('stay');
 
-  const foodMin = hasFood
-    ? foodMins.length
-      ? Math.min(...foodMins)
-      : Math.min(...foodMaxs)
-    : 0;
-  const foodMax = hasFood
-    ? foodMaxs.length
-      ? Math.max(...foodMaxs)
-      : Math.max(...foodMins)
-    : 0;
+  const foodMin = hasFood ? (foodMins.length ? Math.min(...foodMins) : Math.min(...foodMaxs)) : 0;
+  const foodMax = hasFood ? (foodMaxs.length ? Math.max(...foodMaxs) : Math.max(...foodMins)) : 0;
 
   return {
     perPerson: {

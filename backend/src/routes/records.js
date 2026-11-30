@@ -118,7 +118,16 @@ router.put('/:id', requireAuth(), validateRecordBody, async (req, res) => {
   }
 
   const body = req.body;
-  const fields = ['title', 'visitedAt', 'rating', 'text', 'images', 'restaurants', 'stays', 'isPublic'];
+  const fields = [
+    'title',
+    'visitedAt',
+    'rating',
+    'text',
+    'images',
+    'restaurants',
+    'stays',
+    'isPublic',
+  ];
   for (const key of fields) {
     if (!(key in body)) continue;
     if (key === 'visitedAt') record.visitedAt = fromDateString(body.visitedAt);

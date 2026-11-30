@@ -35,7 +35,11 @@ const recordSchema = new mongoose.Schema(
     visitedAt: { type: Date, required: true },
     rating: { type: Number, required: true, min: 1, max: 5 },
     text: { type: String, default: '', maxlength: 3000 },
-    images: { type: [imageSchema], default: [], validate: [(v) => v.length <= 20, 'images 20개 이하'] },
+    images: {
+      type: [imageSchema],
+      default: [],
+      validate: [(v) => v.length <= 20, 'images 20개 이하'],
+    },
     restaurants: {
       type: [placeLinkSchema],
       default: [],

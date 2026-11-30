@@ -60,7 +60,11 @@ function requireTags(body) {
     ['purposes', PURPOSES],
     ['companions', COMPANIONS],
   ]) {
-    if (!Array.isArray(body[key]) || body[key].length < 1 || !body[key].every((c) => isCode(map, c))) {
+    if (
+      !Array.isArray(body[key]) ||
+      body[key].length < 1 ||
+      !body[key].every((c) => isCode(map, c))
+    ) {
       throw new ApiError(400, 'VALIDATION_ERROR', `${key}를 확인해 주세요`);
     }
   }

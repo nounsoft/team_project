@@ -42,9 +42,9 @@ describe('validate', () => {
 
   it('남의 Cloudinary 주소 거부', () => {
     process.env.CLOUDINARY_CLOUD_NAME = 'our-cloud';
-    expectReject(() =>
-      validateImageUrl('https://res.cloudinary.com/other/image/upload/v1/x.webp'),
+    expectReject(() => validateImageUrl('https://res.cloudinary.com/other/image/upload/v1/x.webp'));
+    validateImageUrl(
+      'https://res.cloudinary.com/our-cloud/image/upload/v1/travel-guide/records/a.webp',
     );
-    validateImageUrl('https://res.cloudinary.com/our-cloud/image/upload/v1/travel-guide/records/a.webp');
   });
 });

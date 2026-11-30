@@ -12,10 +12,7 @@ router.post('/signature', requireAuth(), async (req, res) => {
     allowed_formats: 'jpg,png,webp',
   };
   // API_SECRET은 응답에 넣지 않음
-  const signature = cloudinary.utils.api_sign_request(
-    params,
-    process.env.CLOUDINARY_API_SECRET,
-  );
+  const signature = cloudinary.utils.api_sign_request(params, process.env.CLOUDINARY_API_SECRET);
 
   res.json({
     data: {
