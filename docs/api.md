@@ -11,6 +11,7 @@
 | v2 | 2026-11-29 | schema.md v2 반영: Restaurant·Stay에 `image`·`tel`, 여행지 상세에 `tel`, `cost`를 `perPerson`·`stay`로 나눔, `nearby` 50km 이내, 점수 만점 6 | DB 담당(1일차 확정 전) |
 | v3 | 2026-11-29 | schema.md v4 반영: 여행지 상세·Restaurant·Stay에 `images`, Restaurant·Stay에 `blogLinks`, User에 `role`, 여행지 소개 코너(`/api/posts`), 블로그 링크 제안(`/api/blog-links`), 관리자 API(`/api/admin/...`, 4절), 업로드 서명에 `kind` | DB 담당·팀장(팀원 합류 전). 4절 상세 요청·응답은 백엔드 담당이 합류 후 확인 |
 | v4 | 2026-11-29 | schema.md v5 반영: Record를 여행 앨범으로(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 사진 20장), 공개 앨범 = 추천 글(`GET /api/records/public`, `GET /api/records/:id`), Review에 앨범 필드. `/api/posts`·`/api/blog-links`(회원 제안)·업로드 서명 `kind` 없앰, 블로그 링크는 관리자 API만 | DB 담당·팀장(팀원 합류 전) |
+| v5 | 2026-12-01 | schema.md v8 반영(추가만): 찜 — PlaceSummary·여행지 상세에 `wished`, `GET /api/wishes`·`PUT`·`DELETE /api/wishes/:placeId`(5절) / 앨범 경비 `expenses` 받기(POST·PUT 검증) / 여행지 상세에 혼잡도 예측 `crowd` | DB 담당·팀장 작성 |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: api.md vN"을 적는다.
@@ -53,7 +54,7 @@
   "id": "126508", "name": "여행지 이름", "summary": "한 줄 소개", "region": "gangwon",
   "image": "https://tong.visitkorea.or.kr/...",
   "ages": ["20s", "30s"], "purposes": ["photo", "healing"], "companions": ["friends", "couple"],
-  "score": 6, "visited": false
+  "score": 6, "visited": false, "wished": false
 }
 
 // Restaurant
@@ -101,6 +102,9 @@
 | POST | `/api/uploads/signature` | 필요 | `records.js` → `getUploadSignature()` |
 | GET | `/api/records/public?region=&page=` | 선택 | `records.js` → `getStories(params)` (추천 글 코너) |
 | GET | `/api/records/:id` | 선택 | `records.js` → `getRecord(id)` (본인 앨범 또는 공개 추천 글) |
+| GET | `/api/wishes` | 필요 | `wishes.js` → `getWishes()` (v5, 5절) |
+| PUT | `/api/wishes/:placeId` | 필요 | `wishes.js` → `addWish(placeId)` |
+| DELETE | `/api/wishes/:placeId` | 필요 | `wishes.js` → `removeWish(placeId)` |
 | (관리자) | `/api/admin/...` 4절 | 관리자 | `admin.js` |
 
 "선택" = 토큰이 있으면 사용자 정보를 반영하고(가본 곳 표시·제외), 없어도 동작한다. 토큰이 잘못됐으면 없는 것처럼 처리한다.
@@ -146,7 +150,7 @@
 { "data": { "items": [ { "...": "PlaceSummary" } ], "similar": [ { "...": "PlaceSummary" } ] } }
 ```
 - `items`·`similar`를 만드는 규칙은 `db/schema.md` "3. 계산 규칙"
-- 로그인하지 않았으면 모든 `visited`는 `false`
+- 로그인하지 않았으면 모든 `visited`·`wished`는 `false`(v5: `wished`는 내가 찜한 여행지)
 실패: 400 `VALIDATION_ERROR`
 
 ### GET /api/places/:id
@@ -171,7 +175,9 @@
       "missing": [], "priceDate": "2026-12-01"
     },
     "reviews": [ { "...": "Review" } ],
-    "visited": false
+    "visited": false,
+    "wished": false,
+    "crowd": [ { "date": "2026-12-02", "rate": 63.5 } ]
   }
 }
 ```
@@ -179,6 +185,7 @@
 - `nearby`는 PlaceSummary에 `distanceKm`가 더해진 형태, `score`는 `0`. 직선거리 50km 이내 최대 3곳이며, 없으면 `[]`
 - `reviews`는 이 여행지의 추천 글(`isPublic: true`이고 `isHiddenByAdmin: false`, 차단 회원 것 제외), 최신순 최대 20개
 - `restaurants`·`stays`는 `isHidden: true`인 것을 빼고, 각 항목의 `blogLinks`는 관리자가 연결한 글 최신순 최대 3개(없으면 `[]`)
+- (v5) `wished`: 로그인한 사용자가 찜했으면 `true`, 아니면 `false`. `crowd`: 이 여행지의 혼잡도 예측(관광공사 "관광지 집중률", 0~100, 클수록 붐빔) 중 **오늘(한국 시간)부터 7일**(오늘 포함, 오늘~오늘+6일 중 데이터가 있는 날, 최대 7개), 날짜순. 데이터가 없으면 `[]`(화면은 섹션을 숨김)
 - `cost.perPerson`은 1인 비용(입장료 + 식사 3끼), `cost.stay`는 숙소 1박 **객실** 요금(숙소 가격이 없으면 `null`). 계산 규칙은 `db/schema.md` "3. 계산 규칙"
 실패: 404 `NOT_FOUND`
 
@@ -198,7 +205,7 @@
   "images": [{ "url": "https://res.cloudinary.com/<cloudName>/image/upload/v1/travel-guide/records/abc.webp", "publicId": "travel-guide/records/abc" }],
   "isPublic": true }
 ```
-검증: `placeId`가 문자열이면 places에 있고 숨기지 않은 여행지여야 하고(서버가 `placeName`·`region`을 채움), 키가 없거나 `null`이면 `placeName` 2~50자·`region` 코드 필수. title 50자 이하, visitedAt 날짜 형식·오늘 이후 금지, rating 정수 1~5, text 3,000자 이하, images 20개 이하(각 url이 `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`로 시작하고 publicId가 `travel-guide/records/`로 시작), restaurants 5개·stays 3개 이하(각 name 1~50자, url은 null 또는 `https://` 500자 이하), isPublic boolean. 1시간 20건 제한(429). `expenses`는 시간 남으면 추가.
+검증: `placeId`가 문자열이면 places에 있고 숨기지 않은 여행지여야 하고(서버가 `placeName`·`region`을 채움), 키가 없거나 `null`이면 `placeName` 2~50자·`region` 코드 필수. title 50자 이하, visitedAt 날짜 형식·오늘 이후 금지, rating 정수 1~5, text 3,000자 이하, images 20개 이하(각 url이 `https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/`로 시작하고 publicId가 `travel-guide/records/`로 시작), restaurants 5개·stays 3개 이하(각 name 1~50자, url은 null 또는 `https://` 500자 이하), isPublic boolean. (v5) expenses 20개 이하(없으면 `[]`), 각 항목 `{ category, amount }`: category는 `expenseCategory` 코드, amount는 0~10,000,000 정수(원, 함께 간 사람 전체 금액). 1시간 20건 제한(429).
 응답 201: `{ "data": { "record": { ...Record } } }`
 실패: 400, 401, 403(차단), 404(placeId가 없거나 숨긴 여행지), 429
 
@@ -271,3 +278,13 @@
 - 직접 입력 id: `manual-<지역코드>-<두 자리 번호>`(예: `manual-jeju-03`, `db/scripts/lib/validate.js`와 같은 형식). 같은 컬렉션에서 같은 지역 번호를 **숫자로** 읽어 가장 큰 값 + 1. 99를 넘으면 400
 - 관리자가 만든 문서는 `source: "manual"`, `images` 기본 `[]`, `isHidden: false`
 - 검증은 `db/schema.md` 해당 컬렉션 규칙 그대로(태그 1개 이상, `priceMin <= priceMax`, `summary` 60자 이내 등)
+
+## 5. 찜(가고 싶어요) (v5)
+
+로그인 "필요"(3절 규칙 그대로: 차단 회원은 403). 찜 목록은 `users.wishPlaceIds`(`db/schema.md` v8)에 있다.
+
+- `GET /api/wishes` → `{ "data": { "items": [PlaceSummary] } }`: 최근에 찜한 순. 숨긴 여행지는 뺀다. `score`는 `0`, `wished`는 모두 `true`, `visited`는 앨범 여부대로
+- `PUT /api/wishes/:placeId` → `{ "data": { "placeId": "126508", "wished": true } }`: 먼저 여행지를 확인해 없거나 숨긴 여행지면 404 `NOT_FOUND`(이미 찜했어도). 이미 찜했으면 그대로 200(목록 끝으로 옮기지 않음). 새로 찜하는데 이미 100개면 400 `VALIDATION_ERROR` "찜은 100곳까지 할 수 있습니다"
+- `DELETE /api/wishes/:placeId` → `{ "data": { "placeId": "126508", "wished": false } }`: 찜하지 않았어도 200
+- 그 여행지로 앨범을 만들거나(`POST /api/records`에 `placeId`) 앨범을 그 여행지에 연결하면(`PUT /api/records/:id`의 `placeId`) 서버가 그 사용자의 찜에서 뺀다(가본 곳이 됨)
+
