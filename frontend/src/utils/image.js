@@ -26,8 +26,8 @@ export async function compressImage(file) {
 export function thumbUrl(url, width = 400) {
   if (!url) return DEFAULT_IMAGE;
   const marker = '/image/upload/';
-  // Cloudinary 사진만 줄여 받는다. TourAPI 사진은 바꾸지 않는다(저작권 제3유형)
-  return url.includes(marker)
+  // 회원이 올린 사진만 줄여 받는다. TourAPI 사진은 Cloudinary로 옮겨도(travel-guide/tourapi/) 바꾸지 않는다(저작권 제3유형)
+  return url.includes(marker) && url.includes('/travel-guide/records/')
     ? url.replace(marker, `${marker}w_${width},c_fill,q_auto,f_auto/`)
     : url;
 }
