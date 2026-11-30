@@ -29,7 +29,10 @@ function escapeRegex(s) {
 
 async function visitedPlaceIds(userId) {
   if (!userId) return new Set();
-  const rows = await Record.find(trusted({ userId, placeId: { $ne: null } })).select('placeId');
+  const rows = await Record.find({
+    userId,
+    placeId: trusted({ $ne: null }),
+  }).select('placeId');
   return new Set(rows.map((r) => r.placeId));
 }
 
@@ -61,11 +64,11 @@ router.get('/search', validateSearch, async (req, res) => {
   const { q, region } = req.query;
   const filter = {
     isHidden: false,
-    name: { $regex: escapeRegex(q), $options: 'i' },
+    name: trusted({ $regex: escapeRegex(q), $options: 'i' }),
   };
   if (region) filter.region = region;
 
-  const places = await Place.find(trusted(filter)).sort({ name: 1 }).limit(20);
+  const places = await Place.find(filter).sort({ name: 1 }).limit(20);
   res.json({
     data: {
       items: places.map((p) => ({
@@ -87,20 +90,25 @@ router.get('/:id', optionalAuth, async (req, res) => {
   const visited = await visitedPlaceIds(req.user?.id);
 
   const [restaurants, stays] = await Promise.all([
-    Restaurant.find(trusted({ _id: { $in: place.restaurantIds }, isHidden: false })),
-    Stay.find(trusted({ _id: { $in: place.stayIds }, isHidden: false })),
+    Restaurant.find({
+      _id: trusted({ $in: place.restaurantIds }),
+      isHidden: false,
+    }),
+    Stay.find({
+      _id: trusted({ $in: place.stayIds }),
+      isHidden: false,
+    }),
   ]);
 
   const restIds = restaurants.map((r) => String(r._id));
   const stayIds = stays.map((s) => String(s._id));
-  const links = await BlogLink.find(
-    trusted({
-      $or: [
-        { targetType: 'restaurant', targetId: { $in: restIds } },
-        { targetType: 'stay', targetId: { $in: stayIds } },
-      ],
-    }),
-  ).sort({ createdAt: -1 });
+  // $or 키 자체도 $로 시작하므로 배열 값을 trusted로 감싼다
+  const links = await BlogLink.find({
+    $or: trusted([
+      { targetType: 'restaurant', targetId: trusted({ $in: restIds }) },
+      { targetType: 'stay', targetId: trusted({ $in: stayIds }) },
+    ]),
+  }).sort({ createdAt: -1 });
 
   const linksFor = (type, id) =>
     links
@@ -128,7 +136,10 @@ router.get('/:id', optionalAuth, async (req, res) => {
     })
     .sort((a, b) => a.distanceKm - b.distanceKm);
 
-  const others = await Place.find(trusted({ _id: { $ne: place._id }, isHidden: false }));
+  const others = await Place.find({
+    _id: trusted({ $ne: place._id }),
+    isHidden: false,
+  });
   const nearby = others
     .map((p) => {
       const distanceKm = haversineKm(place, p);
@@ -151,11 +162,9 @@ router.get('/:id', optionalAuth, async (req, res) => {
     .limit(20);
 
   const userIds = [...new Set(reviewDocs.map((r) => String(r.userId)))];
-  const users = await User.find(
-    trusted({
-      _id: { $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) },
-    }),
-  );
+  const users = await User.find({
+    _id: trusted({ $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) }),
+  });
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const reviews = reviewDocs
