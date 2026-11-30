@@ -2,6 +2,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getPlace } from '../api/places.js';
 import CostSummary from '../components/CostSummary.jsx';
+import CourseSection from '../components/CourseSection.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Loading from '../components/Loading.jsx';
 import MoreText from '../components/MoreText.jsx';
@@ -113,6 +114,12 @@ export default function PlaceDetailPage() {
       <Section title="예상 비용">
         <CostSummary cost={cost} />
       </Section>
+
+      {(restaurants.length > 0 || stays.length > 0) && (
+        <Section title="1박 2일 추천 코스">
+          <CourseSection data={data} />
+        </Section>
+      )}
 
       <Section title="소개">
         <MoreText text={place.description} />
