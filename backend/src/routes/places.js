@@ -1,0 +1,176 @@
+import { Router } from 'express';
+import mongoose from 'mongoose';
+import { optionalAuth } from '../middleware/auth.js';
+import { validateRecommend, validateSearch } from '../middleware/validate.js';
+import { BlogLink } from '../models/BlogLink.js';
+import { Place } from '../models/Place.js';
+import { Record } from '../models/Record.js';
+import { Restaurant } from '../models/Restaurant.js';
+import { Stay } from '../models/Stay.js';
+import { User } from '../models/User.js';
+import { estimateCost } from '../utils/cost.js';
+import { haversineKm } from '../utils/distance.js';
+import { ApiError } from '../utils/errors.js';
+import { recommend } from '../utils/score.js';
+import {
+  toPlaceDetail,
+  toPlaceSummary,
+  toRestaurant,
+  toReview,
+  toStay,
+} from '../utils/serialize.js';
+
+const router = Router();
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+async function visitedPlaceIds(userId) {
+  if (!userId) return new Set();
+  const rows = await Record.find({ userId, placeId: { $ne: null } }).select('placeId');
+  return new Set(rows.map((r) => r.placeId));
+}
+
+/** /recommend · /search 를 /:id 보다 먼저 선언 */
+router.get('/recommend', optionalAuth, validateRecommend, async (req, res) => {
+  const { age, purpose, companion, includeVisited } = req.query;
+  const places = await Place.find({ isHidden: false });
+  const visited = await visitedPlaceIds(req.user?.id);
+  const { items, similar } = recommend(
+    places,
+    { age, purpose, companion: companion || undefined },
+    visited,
+    includeVisited === 'true',
+  );
+
+  res.json({
+    data: {
+      items: items.map(({ place, score }) =>
+        toPlaceSummary(place, { score, visited: visited.has(String(place._id)) }),
+      ),
+      similar: similar.map(({ place, score }) =>
+        toPlaceSummary(place, { score, visited: visited.has(String(place._id)) }),
+      ),
+    },
+  });
+});
+
+router.get('/search', validateSearch, async (req, res) => {
+  const { q, region } = req.query;
+  const filter = {
+    isHidden: false,
+    name: { $regex: escapeRegex(q), $options: 'i' },
+  };
+  if (region) filter.region = region;
+
+  const places = await Place.find(filter).sort({ name: 1 }).limit(20);
+  res.json({
+    data: {
+      items: places.map((p) => ({
+        id: String(p._id),
+        name: p.name,
+        region: p.region,
+        image: p.image ?? null,
+      })),
+    },
+  });
+});
+
+router.get('/:id', optionalAuth, async (req, res) => {
+  const place = await Place.findOne({ _id: req.params.id, isHidden: false });
+  if (!place) {
+    throw new ApiError(404, 'NOT_FOUND', '여행지를 찾을 수 없습니다');
+  }
+
+  const visited = await visitedPlaceIds(req.user?.id);
+
+  const [restaurants, stays] = await Promise.all([
+    Restaurant.find({ _id: { $in: place.restaurantIds }, isHidden: false }),
+    Stay.find({ _id: { $in: place.stayIds }, isHidden: false }),
+  ]);
+
+  const restIds = restaurants.map((r) => String(r._id));
+  const stayIds = stays.map((s) => String(s._id));
+  const links = await BlogLink.find({
+    $or: [
+      { targetType: 'restaurant', targetId: { $in: restIds } },
+      { targetType: 'stay', targetId: { $in: stayIds } },
+    ],
+  }).sort({ createdAt: -1 });
+
+  const linksFor = (type, id) =>
+    links
+      .filter((l) => l.targetType === type && l.targetId === id)
+      .slice(0, 3)
+      .map((l) => ({ id: String(l._id), title: l.title, url: l.url }));
+
+  const restaurantsOut = restaurants
+    .map((r) => {
+      const distanceKm = haversineKm(place, r);
+      return {
+        ...toRestaurant(r, distanceKm),
+        blogLinks: linksFor('restaurant', String(r._id)),
+      };
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+
+  const staysOut = stays
+    .map((s) => {
+      const distanceKm = haversineKm(place, s);
+      return {
+        ...toStay(s, distanceKm),
+        blogLinks: linksFor('stay', String(s._id)),
+      };
+    })
+    .sort((a, b) => a.distanceKm - b.distanceKm);
+
+  const others = await Place.find({ _id: { $ne: place._id }, isHidden: false });
+  const nearby = others
+    .map((p) => {
+      const distanceKm = haversineKm(place, p);
+      return toPlaceSummary(p, {
+        score: 0,
+        visited: visited.has(String(p._id)),
+        distanceKm,
+      });
+    })
+    .filter((p) => p.distanceKm <= 50)
+    .sort((a, b) => a.distanceKm - b.distanceKm)
+    .slice(0, 3);
+
+  const reviewDocs = await Record.find({
+    placeId: String(place._id),
+    isPublic: true,
+    isHiddenByAdmin: false,
+  })
+    .sort({ createdAt: -1 })
+    .limit(20);
+
+  const userIds = [...new Set(reviewDocs.map((r) => String(r.userId)))];
+  const users = await User.find({
+    _id: { $in: userIds.map((id) => new mongoose.Types.ObjectId(id)) },
+  });
+  const userMap = new Map(users.map((u) => [String(u._id), u]));
+
+  const reviews = reviewDocs
+    .filter((r) => {
+      const u = userMap.get(String(r.userId));
+      return u && !u.isBlocked;
+    })
+    .map((r) => toReview(r, userMap.get(String(r.userId)).nickname));
+
+  res.json({
+    data: {
+      place: toPlaceDetail(place),
+      restaurants: restaurantsOut,
+      stays: staysOut,
+      nearby,
+      cost: estimateCost(place, restaurants, stays),
+      reviews,
+      visited: visited.has(String(place._id)),
+    },
+  });
+});
+
+export default router;
