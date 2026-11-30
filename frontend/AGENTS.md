@@ -77,7 +77,7 @@ frontend/
     ├── hooks/
     │   ├── useAuth.js    AuthProvider + useAuth (6절)
     │   ├── useApi.js     불러오기 → 로딩·오류·결과, reload
-    │   └── useTitle.js   탭 제목 "화면 이름 · 여행 가이드" (화면마다 첫 줄 근처에서 호출)
+    │   └── useTitle.js   탭 제목 "화면 이름 · 발자국" (화면마다 첫 줄 근처에서 호출)
     ├── utils/
     │   ├── image.js      compressImage, thumbUrl (7절)
     │   ├── links.js      telUrl, naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
