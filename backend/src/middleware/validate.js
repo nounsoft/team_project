@@ -85,8 +85,9 @@ export function validateRecommend(req, _res, next) {
 
 export function validateSearch(req, _res, next) {
   const { q, region } = req.query;
+  // q 누락 시 q.trim()이 500이 되지 않게 먼저 문자열 확인
   assertString(q ?? '', '검색어');
-  const text = q.trim();
+  const text = String(q ?? '').trim();
   if (!text || text.length > 30) {
     throw new ApiError(400, 'VALIDATION_ERROR', '검색어를 1~30자로 입력해 주세요');
   }
