@@ -14,7 +14,7 @@ export default function Layout() {
             to="/"
             className="flex min-h-11 shrink-0 items-center text-lg font-bold text-primary"
           >
-            여행 가이드
+            발자국
           </Link>
           <nav className="flex text-sm">
             <NavLink to="/stories" className={navClass}>
