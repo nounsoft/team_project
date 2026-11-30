@@ -53,7 +53,7 @@ frontend/
 ├── vercel.json           { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }  ← 새로고침 시 404 방지
 ├── index.html            탭 아이콘·theme-color·description
 ├── public/
-│   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 흰 핀 + 주황 점)
+│   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 흰 발자국 두 개, 로고 시안 3번. 도형은 components/Logo.jsx와 같음)
 │   ├── apple-touch-icon.png  폰 홈 화면 아이콘 180px
 │   └── placeholder.svg   사진이 없을 때 기본 이미지
 ├── vite.config.js        plugins: [react(), tailwindcss()]
@@ -94,6 +94,7 @@ frontend/
     │   ├── CostSummary.jsx   props: cost
     │   ├── ReviewList.jsx    props: reviews(추천 글 카드 목록)
     │   ├── PlaceLinkList.jsx props: items(`{ name, url }[]`) 앨범의 주변 맛집·숙소
+    │   ├── Logo.jsx          헤더 로고(발자국 세 개 + "발자국", 글자는 Jua)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
         ├── HomePage.jsx
@@ -207,6 +208,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
   --color-primary: #2563eb;   /* 11/30 월 디자인 기준으로 바꿈 */
   --color-accent: #f59e0b;
   --font-sans: "Pretendard", system-ui, sans-serif;
+  --font-logo: "Jua", "Pretendard", sans-serif; /* 헤더 로고 글자만(Logo.jsx). index.html에서 세 글자만 받음 */
 }
 ```
 
