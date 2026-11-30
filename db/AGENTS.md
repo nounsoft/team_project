@@ -23,7 +23,7 @@
 | --- | --- | --- | --- |
 | 1 | 공공데이터포털 "한국관광공사_국문 관광정보 서비스" 활용 신청 | 인증키. **디코딩** 키를 쓴다(인코딩 키를 쓰면 이중 인코딩으로 인증 오류가 나기 쉬움) | `db/.env`의 `TOURAPI_KEY` |
 | 2 | 공공데이터포털 "비짓제주 관광정보 Open API" (선택) | 인증키 | 필요해지면 `db/.env`에 이름을 정해 추가하고 `.env.example`에도 적는다 |
-| 3 | 공공데이터포털 "관광지 집중률 방문자 추이 예측" (선택, 시간 남으면) | 인증키 | 위와 같음 |
+| 3 | 공공데이터포털 "관광지 집중률 방문자 추이 예측" (schema.md v8 혼잡도) | 활용 신청만(인증키는 1번과 같은 `TOURAPI_KEY`를 그대로 씀) | 승인되면 `npm run fetch -- crowd` (7절 ③-4) |
 | 4 | 공공데이터포털 "전국관광지정보표준데이터" | 파일 내려받기(키 없음) | `db/data/`에 원본 파일을 두지 말고 필요한 행만 CSV로 옮긴다 |
 | 5 | MongoDB Atlas | 클러스터·데이터베이스·DB 계정(10절) | 계정별 접속 주소를 팀 비밀 메모에 적어 각 담당에게 전달 |
 | - | (직접 생성) `DEMO_PASSWORD` | 12자 이상 무작위 문자열 | `db/.env` |
@@ -131,6 +131,7 @@ db/
               → (schema.md v4) 여행지·맛집·숙소의 추가 사진(`detailImage2`, 맛집은 음식 사진도)을 `images`에 최대 10개 저장(`image`와 같은 주소는 뺌). 호출이 약 1,000번이라 하루 한도를 넘으면 다음 날 이어서 돌린다(cache). 새 문서는 `images: []`·`isHidden: false`로 만든다
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ③-3 Cloudinary로 npm run copy-images -- --dry-run   (schema.md v7. image·images의 관광공사 주소를 우리 Cloudinary travel-guide/tourapi/로 원본 그대로 복사하고 주소를 바꿈. ③·③-2를 다시 돌린 뒤에도 한 번 더. 같은 사진은 같은 이름이라 늘지 않음. 확인 후 --dry-run 빼고 실행)
+③-4 혼잡도     npm run fetch -- crowd --dry-run   (schema.md v8 places.crowd. 관광공사 "관광지 집중률 방문자 추이 예측" 활용 신청이 승인돼야 함. 상세 cache의 법정동 코드(lDongRegnCd·lDongSignguCd)와 여행지 이름으로 찾음. 예측은 매일 바뀌니 시연 전날 다시 실행. 확인 후 --dry-run 빼고 실행)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import
 ⑥ 시연 데이터  npm run seed -- --dry-run → npm run seed   (시연 DB는 MONGODB_URI를 seed_prod 주소로 바꾸고 --prod)

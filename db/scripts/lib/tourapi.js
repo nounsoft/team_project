@@ -6,6 +6,9 @@ import { join } from 'node:path';
 import { DATA_DIR } from './csv.js';
 
 const BASE_URL = 'https://apis.data.go.kr/B551011/KorService2';
+// 관광지 집중률 방문자 추이 예측(schema.md v8 places.crowd). 공공데이터포털에서 따로 활용 신청해야 한다
+export const CROWD_URL = 'https://apis.data.go.kr/B551011/TatsCnctrRateService';
+export const CROWD_OPERATION = 'tatsCnctrRatedList';
 export const OPERATION = {
   list: 'areaBasedList2', // 지역별 목록
   detail: 'detailCommon2', // 상세(소개글 등)
@@ -88,7 +91,7 @@ export function toBase(item) {
   };
 }
 
-export async function callTourApi(operation, params, { refresh = false } = {}) {
+export async function callTourApi(operation, params, { refresh = false, base = BASE_URL } = {}) {
   const key = process.env.TOURAPI_KEY;
   if (!key)
     throw new Error(
@@ -109,7 +112,7 @@ export async function callTourApi(operation, params, { refresh = false } = {}) {
     _type: 'json',
     ...params,
   });
-  const res = await fetch(`${BASE_URL}/${operation}?${query}`);
+  const res = await fetch(`${base}/${operation}?${query}`);
   const body = await res.text();
   let json;
   try {
@@ -120,7 +123,14 @@ export async function callTourApi(operation, params, { refresh = false } = {}) {
       `TourAPI가 JSON이 아닌 응답을 줬습니다(인증키·활용 신청 승인·오퍼레이션 이름 확인): ${body.slice(0, 200)}`,
     );
   }
+  // 활용 신청이 안 된 키는 HTTP 403 + OpenAPI_ServiceResponse로 온다(빈 결과로 넘기지 않는다)
+  const denied = json.OpenAPI_ServiceResponse?.cmmMsgHeader;
+  if (denied)
+    throw new Error(
+      `공공데이터포털 오류: ${denied.returnAuthMsg ?? denied.errMsg} (이 서비스의 활용 신청·승인을 확인하세요)`,
+    );
   const header = json.response?.header;
+  if (!res.ok && !header) throw new Error(`TourAPI HTTP ${res.status}: ${body.slice(0, 200)}`);
   if (header && header.resultCode !== '0000')
     throw new Error(`TourAPI 오류 ${header.resultCode}: ${header.resultMsg}`);
   const item = json.response?.body?.items?.item ?? [];
@@ -129,4 +139,44 @@ export async function callTourApi(operation, params, { refresh = false } = {}) {
   mkdirSync(CACHE_DIR, { recursive: true });
   writeFileSync(cachePath, JSON.stringify(items));
   return items;
+}
+
+// 관광지 집중률 응답 → places.crowd(schema.md v8). 같은 시·군·구의 여러 관광지 중 이름이 맞는 것만,
+// 날짜("YYYYMMDD" → "YYYY-MM-DD")별 rate(0~100), 날짜순. 응답 필드: baseYmd, tAtsNm, cnctrRate
+export function toCrowd(items, placeName) {
+  const norm = (s) => String(s ?? '').replace(/\s/g, '');
+  const name = norm(placeName);
+  if (!name) return [];
+  // 이름이 정확히 같은 관광지가 있으면 그것만, 없을 때만 한쪽이 다른 쪽을 포함하는 이름
+  const exact = items.filter((x) => norm(x.tAtsNm) === name);
+  const mine = exact.length
+    ? exact
+    : items.filter((x) => {
+        const t = norm(x.tAtsNm);
+        return t && (t.includes(name) || name.includes(t));
+      });
+  const byDate = new Map();
+  for (const x of mine) {
+    const ymd = String(x.baseYmd ?? '');
+    // 빈 값은 Number("")가 0이 되어 "여유"로 잘못 보이므로 뺀다
+    if (x.cnctrRate == null || String(x.cnctrRate).trim() === '') continue;
+    const rate = Number(x.cnctrRate);
+    if (!/^\d{8}$/.test(ymd) || !Number.isFinite(rate)) continue;
+    const date = `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
+    if (!byDate.has(date)) byDate.set(date, Math.max(0, Math.min(100, rate)));
+  }
+  return [...byDate]
+    .map(([date, rate]) => ({ date, rate }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// 상세(detailCommon2)의 법정동 코드 → 집중률 API의 areaCd(시·도 2자리)·signguCd(시·군·구 5자리).
+// 세종은 시·군·구 없이 lDongRegnCd가 5자리(36110)라 그대로 쓴다(db/AGENTS.md 6절)
+export function crowdArea(detail) {
+  const regn = String(detail?.lDongRegnCd ?? '');
+  const signgu = String(detail?.lDongSignguCd ?? '');
+  if (/^\d{5}$/.test(regn)) return { areaCd: regn.slice(0, 2), signguCd: regn };
+  if (/^\d{2}$/.test(regn) && /^\d{3}$/.test(signgu))
+    return { areaCd: regn, signguCd: regn + signgu };
+  return null;
 }

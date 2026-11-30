@@ -7,13 +7,17 @@ import { REGIONS, isCode } from './lib/codes.js';
 import { command, getDb, has, isDryRun, option, run } from './lib/connect.js';
 import { COLUMNS, DATA_DIR, readCsv, writeCsv } from './lib/csv.js';
 import {
+  callTourApi,
   CONTENT_TYPE,
+  CROWD_OPERATION,
+  CROWD_URL,
+  crowdArea,
+  distanceKm,
   OPERATION,
   REGION_LDONG,
-  callTourApi,
-  distanceKm,
   stripHtml,
   toBase,
+  toCrowd,
   toImageUrls,
 } from './lib/tourapi.js';
 import { isManualId, parsePlaceRow, parseRows } from './lib/validate.js';
@@ -254,11 +258,62 @@ async function images() {
   }
 }
 
+// 혼잡도 예측(schema.md v8 places.crowd). 상세(detailCommon2)는 cache에 있는 법정동 코드를 쓰고, 집중률은 매일 바뀌므로 늘 새로 부른다.
+// 활용 신청 전이면 첫 호출에서 오류로 멈춘다(아무것도 쓰지 않음)
+async function crowd() {
+  const { client, db } = await getDb();
+  try {
+    const coll = db.collection('places');
+    const places = await coll.find({ source: 'tourapi' }, { projection: { name: 1 } }).toArray();
+    const ops = [];
+    let found = 0;
+    const missing = [];
+    for (const p of places) {
+      const [d] = await callTourApi(OPERATION.detail, { contentId: p._id });
+      const area = crowdArea(d);
+      if (!area) {
+        missing.push(`${p.name}(법정동 코드 없음)`);
+        continue;
+      }
+      const items = await callTourApi(
+        CROWD_OPERATION,
+        {
+          ...area,
+          tAtsNm: p.name,
+          numOfRows: 100,
+          pageNo: 1,
+        },
+        { refresh: true, base: CROWD_URL },
+      );
+      const rows = toCrowd(items, p.name);
+      if (rows.length) found++;
+      else missing.push(p.name);
+      ops.push({
+        updateOne: {
+          filter: { _id: p._id },
+          update: { $set: { crowd: rows, updatedAt: new Date() } },
+        },
+      });
+    }
+    console.log(`places: ${places.length}곳 중 혼잡도 있음 ${found}곳`);
+    if (missing.length)
+      console.log(`  없음: ${missing.slice(0, 30).join(', ')}${missing.length > 30 ? ' …' : ''}`);
+    if (isDryRun) console.log('--dry-run이라 DB에는 쓰지 않았습니다.');
+    else if (ops.length) await coll.bulkWrite(ops);
+  } finally {
+    await client.close();
+  }
+}
+
 run(async () => {
   if (command === 'candidates') return candidates();
+  if (command === 'crowd') return crowd();
   if (command === 'details') return details();
   if (command === 'images') return images();
   console.log('사용법: npm run fetch -- candidates --region <지역코드> [--limit 30]');
   console.log('        npm run fetch -- details [--dry-run] [--prod] [--refresh]');
   console.log('        npm run fetch -- images [--dry-run] [--prod] [--all]');
+  console.log(
+    '        npm run fetch -- crowd [--dry-run] [--prod]   (혼잡도 예측, 매일 다시 돌림)',
+  );
 });
