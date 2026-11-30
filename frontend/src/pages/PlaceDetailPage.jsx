@@ -15,7 +15,7 @@ import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS } from '../constants/codes.js
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { formatWon } from '../utils/format.js';
-import { external, kakaoMapUrl, naverMapUrl, telUrl } from '../utils/links.js';
+import { kakaoMapUrl, mapPopup, naverMapUrl, telUrl } from '../utils/links.js';
 import { useTitle } from '../hooks/useTitle.js';
 
 const linkButton =
@@ -96,10 +96,10 @@ export default function PlaceDetailPage() {
           >
             다녀왔어요
           </Link>
-          <a href={naverMapUrl(place.name, place.region)} {...external} className={linkButton}>
+          <a href={naverMapUrl(place.name, place.region)} {...mapPopup} className={linkButton}>
             네이버 지도
           </a>
-          <a href={kakaoMapUrl(place.name, place.region)} {...external} className={linkButton}>
+          <a href={kakaoMapUrl(place.name, place.region)} {...mapPopup} className={linkButton}>
             카카오맵
           </a>
           {tel && (

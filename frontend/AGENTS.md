@@ -183,7 +183,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 - `naverMapUrl(name, region)` → `https://map.naver.com/p/search/` + `encodeURIComponent(REGIONS[region] + ' ' + name)`
 - `kakaoMapUrl(name, region)` → `https://map.kakao.com/?q=` + 같은 검색어
 - `naverBlogUrl(name, region)` → `https://search.naver.com/search.naver?where=blog&query=` + 같은 검색어. 맛집·숙소마다 "블로그 후기 검색" 버튼. 블로그 글·사진을 우리 화면에 가져와 보여주지 않는다(링크만)
-- 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다.
+- 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다. 단 **지도 링크**(네이버 지도·카카오맵·예약·길찾기)는 `mapPopup`(`openPopup`)으로 크기를 조절할 수 있는 팝업 창(처음 960×760, 화면 가운데)에 연다. 네이버 지도는 다른 사이트 안에 넣는 것을 막아 두어(`X-Frame-Options: DENY`) 화면 안 모달로는 열 수 없다. Ctrl·Shift·가운데 클릭이나 팝업 차단이면 원래대로 새 탭
 
 **표시**
 - 코드 값은 `constants/codes.js`로 한글로 바꿔 보여준다. 화면에 영문 코드가 보이면 버그다.

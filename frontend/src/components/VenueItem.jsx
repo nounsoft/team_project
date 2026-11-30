@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatWon } from '../utils/format.js';
 import { thumbUrl } from '../utils/image.js';
-import { external, naverBlogUrl, naverMapUrl, telUrl } from '../utils/links.js';
+import { external, mapPopup, naverBlogUrl, naverMapUrl, telUrl } from '../utils/links.js';
 import PhotoStrip from './PhotoStrip.jsx';
 
 const button =
@@ -46,7 +46,7 @@ export default function VenueItem({ venue, region, detail, priceLabel }) {
             전화
           </a>
         )}
-        <a href={naverMapUrl(venue.name, region)} {...external} className={button}>
+        <a href={naverMapUrl(venue.name, region)} {...mapPopup} className={button}>
           예약·길찾기
         </a>
         <a href={naverBlogUrl(venue.name, region)} {...external} className={button}>
