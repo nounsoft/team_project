@@ -42,7 +42,7 @@ async function nextManualId(Model, region) {
     throw new ApiError(400, 'VALIDATION_ERROR', '지역을 확인해 주세요');
   }
   const prefix = `manual-${region}-`;
-  const docs = await Model.find(trusted({ _id: { $regex: `^${prefix}` } })).select('_id');
+  const docs = await Model.find({ _id: trusted({ $regex: `^${prefix}` }) }).select('_id');
   let max = 0;
   for (const d of docs) {
     const n = Number(String(d._id).slice(prefix.length));
@@ -329,7 +329,7 @@ router.get('/records', async (req, res) => {
     .limit(21);
   const hasMore = docs.length > 20;
   const slice = docs.slice(0, 20);
-  const users = await User.find(trusted({ _id: { $in: slice.map((r) => r.userId) } }));
+  const users = await User.find({ _id: trusted({ $in: slice.map((r) => r.userId) }) });
   const userMap = new Map(users.map((u) => [String(u._id), u]));
   res.json({
     data: {

@@ -1,6 +1,9 @@
 import mongoose from 'mongoose';
 
-/** sanitizeFilter=true여도 서버가 만든 $in·$ne·$regex 조건을 쓰려면 trusted 필요 */
-export function trusted(filter) {
-  return mongoose.trusted(filter);
+/**
+ * sanitizeFilter=true일 때 $ 연산자 객체만 감싼다.
+ * 예: { placeId: trusted({ $ne: null }) }, { _id: trusted({ $in: ids }) }
+ */
+export function trusted(value) {
+  return mongoose.trusted(value);
 }

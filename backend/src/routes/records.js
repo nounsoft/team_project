@@ -29,7 +29,7 @@ async function isStoryVisible(record) {
 router.get('/me', requireAuth(), async (req, res) => {
   const records = await Record.find({ userId: req.user.id }).sort({ visitedAt: -1 });
   const placeIds = records.map((r) => r.placeId).filter(Boolean);
-  const places = await Place.find(trusted({ _id: { $in: placeIds } }));
+  const places = await Place.find({ _id: trusted({ $in: placeIds }) });
   const placeMap = new Map(places.map((p) => [String(p._id), p]));
 
   const items = records.map((r) => {
@@ -57,11 +57,11 @@ router.get('/public', optionalAuth, validatePublicRecords, async (req, res) => {
     .limit(page * PAGE_SIZE + 1);
 
   const userIds = [...new Set(candidates.map((r) => String(r.userId)))];
-  const users = await User.find(trusted({ _id: { $in: userIds } }));
+  const users = await User.find({ _id: trusted({ $in: userIds }) });
   const userMap = new Map(users.map((u) => [String(u._id), u]));
 
   const placeIds = [...new Set(candidates.map((r) => r.placeId).filter(Boolean))];
-  const places = await Place.find(trusted({ _id: { $in: placeIds } }));
+  const places = await Place.find({ _id: trusted({ $in: placeIds }) });
   const placeMap = new Map(places.map((p) => [String(p._id), p]));
 
   const visible = candidates.filter((r) => {
