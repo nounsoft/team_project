@@ -9,6 +9,7 @@ import { Restaurant } from '../models/Restaurant.js';
 import { Stay } from '../models/Stay.js';
 import { User } from '../models/User.js';
 import { estimateCost } from '../utils/cost.js';
+import { upcomingCrowd } from '../utils/date.js';
 import { haversineKm } from '../utils/distance.js';
 import { ApiError } from '../utils/errors.js';
 import { trusted } from '../utils/filter.js';
@@ -27,6 +28,13 @@ function escapeRegex(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// 찜한 여행지(api.md v5). 로그인하지 않았으면 빈 Set
+async function wishedPlaceIds(userId) {
+  if (!userId) return new Set();
+  const user = await User.findById(userId).select('wishPlaceIds');
+  return new Set(user?.wishPlaceIds ?? []);
+}
+
 async function visitedPlaceIds(userId) {
   if (!userId) return new Set();
   const rows = await Record.find({
@@ -41,6 +49,7 @@ router.get('/recommend', optionalAuth, validateRecommend, async (req, res) => {
   const { age, purpose, companion, includeVisited } = req.query;
   const places = await Place.find({ isHidden: false });
   const visited = await visitedPlaceIds(req.user?.id);
+  const wished = await wishedPlaceIds(req.user?.id);
   const { items, similar } = recommend(
     places,
     { age, purpose, companion: companion || undefined },
@@ -48,14 +57,17 @@ router.get('/recommend', optionalAuth, validateRecommend, async (req, res) => {
     includeVisited === 'true',
   );
 
+  const summary = (place, score) =>
+    toPlaceSummary(place, {
+      score,
+      visited: visited.has(String(place._id)),
+      wished: wished.has(String(place._id)),
+    });
+
   res.json({
     data: {
-      items: items.map(({ place, score }) =>
-        toPlaceSummary(place, { score, visited: visited.has(String(place._id)) }),
-      ),
-      similar: similar.map(({ place, score }) =>
-        toPlaceSummary(place, { score, visited: visited.has(String(place._id)) }),
-      ),
+      items: items.map(({ place, score }) => summary(place, score)),
+      similar: similar.map(({ place, score }) => summary(place, score)),
     },
   });
 });
@@ -88,6 +100,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
   }
 
   const visited = await visitedPlaceIds(req.user?.id);
+  const wished = await wishedPlaceIds(req.user?.id);
 
   const [restaurants, stays] = await Promise.all([
     Restaurant.find({
@@ -146,6 +159,7 @@ router.get('/:id', optionalAuth, async (req, res) => {
       return toPlaceSummary(p, {
         score: 0,
         visited: visited.has(String(p._id)),
+        wished: wished.has(String(p._id)),
         distanceKm,
       });
     })
@@ -183,6 +197,8 @@ router.get('/:id', optionalAuth, async (req, res) => {
       cost: estimateCost(place, restaurants, stays),
       reviews,
       visited: visited.has(String(place._id)),
+      wished: wished.has(String(place._id)),
+      crowd: upcomingCrowd(place.crowd),
     },
   });
 });

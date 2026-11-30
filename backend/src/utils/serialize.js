@@ -20,7 +20,10 @@ export function toUser(user) {
   };
 }
 
-export function toPlaceSummary(place, { score = 0, visited = false, distanceKm } = {}) {
+export function toPlaceSummary(
+  place,
+  { score = 0, visited = false, wished = false, distanceKm } = {},
+) {
   const out = {
     id: idOf(place),
     name: place.name,
@@ -32,6 +35,7 @@ export function toPlaceSummary(place, { score = 0, visited = false, distanceKm }
     companions: place.companions ?? [],
     score,
     visited,
+    wished,
   };
   if (distanceKm != null) out.distanceKm = distanceKm;
   return out;

@@ -35,6 +35,8 @@ const placeSchema = new mongoose.Schema(
     restaurantIds: { type: [String], default: [] },
     stayIds: { type: [String], default: [] },
     priceDate: { type: String, default: null },
+    // 혼잡도 예측(schema v8). DB 스크립트가 채움
+    crowd: { type: [{ _id: false, date: String, rate: Number }], default: [] },
     source: { type: String, required: true, enum: Object.keys(SOURCES) },
   },
   { collection: 'places', timestamps: true },
