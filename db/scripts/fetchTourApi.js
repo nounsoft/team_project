@@ -11,6 +11,7 @@ import {
   CONTENT_TYPE,
   CROWD_OPERATION,
   CROWD_URL,
+  crowdArea,
   distanceKm,
   OPERATION,
   REGION_LDONG,
@@ -269,15 +270,15 @@ async function crowd() {
     const missing = [];
     for (const p of places) {
       const [d] = await callTourApi(OPERATION.detail, { contentId: p._id });
-      if (!d?.lDongRegnCd || !d?.lDongSignguCd) {
+      const area = crowdArea(d);
+      if (!area) {
         missing.push(`${p.name}(법정동 코드 없음)`);
         continue;
       }
       const items = await callTourApi(
         CROWD_OPERATION,
         {
-          areaCd: d.lDongRegnCd,
-          signguCd: `${d.lDongRegnCd}${d.lDongSignguCd}`,
+          ...area,
           tAtsNm: p.name,
           numOfRows: 100,
           pageNo: 1,

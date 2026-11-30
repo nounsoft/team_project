@@ -130,6 +130,7 @@ export async function callTourApi(operation, params, { refresh = false, base = B
       `공공데이터포털 오류: ${denied.returnAuthMsg ?? denied.errMsg} (이 서비스의 활용 신청·승인을 확인하세요)`,
     );
   const header = json.response?.header;
+  if (!res.ok && !header) throw new Error(`TourAPI HTTP ${res.status}: ${body.slice(0, 200)}`);
   if (header && header.resultCode !== '0000')
     throw new Error(`TourAPI 오류 ${header.resultCode}: ${header.resultMsg}`);
   const item = json.response?.body?.items?.item ?? [];
@@ -145,13 +146,20 @@ export async function callTourApi(operation, params, { refresh = false, base = B
 export function toCrowd(items, placeName) {
   const norm = (s) => String(s ?? '').replace(/\s/g, '');
   const name = norm(placeName);
-  const mine = items.filter((x) => {
-    const t = norm(x.tAtsNm);
-    return t && (t === name || t.includes(name) || name.includes(t));
-  });
+  if (!name) return [];
+  // 이름이 정확히 같은 관광지가 있으면 그것만, 없을 때만 한쪽이 다른 쪽을 포함하는 이름
+  const exact = items.filter((x) => norm(x.tAtsNm) === name);
+  const mine = exact.length
+    ? exact
+    : items.filter((x) => {
+        const t = norm(x.tAtsNm);
+        return t && (t.includes(name) || name.includes(t));
+      });
   const byDate = new Map();
   for (const x of mine) {
     const ymd = String(x.baseYmd ?? '');
+    // 빈 값은 Number("")가 0이 되어 "여유"로 잘못 보이므로 뺀다
+    if (x.cnctrRate == null || String(x.cnctrRate).trim() === '') continue;
     const rate = Number(x.cnctrRate);
     if (!/^\d{8}$/.test(ymd) || !Number.isFinite(rate)) continue;
     const date = `${ymd.slice(0, 4)}-${ymd.slice(4, 6)}-${ymd.slice(6, 8)}`;
@@ -160,4 +168,15 @@ export function toCrowd(items, placeName) {
   return [...byDate]
     .map(([date, rate]) => ({ date, rate }))
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// 상세(detailCommon2)의 법정동 코드 → 집중률 API의 areaCd(시·도 2자리)·signguCd(시·군·구 5자리).
+// 세종은 시·군·구 없이 lDongRegnCd가 5자리(36110)라 그대로 쓴다(db/AGENTS.md 6절)
+export function crowdArea(detail) {
+  const regn = String(detail?.lDongRegnCd ?? '');
+  const signgu = String(detail?.lDongSignguCd ?? '');
+  if (/^\d{5}$/.test(regn)) return { areaCd: regn.slice(0, 2), signguCd: regn };
+  if (/^\d{2}$/.test(regn) && /^\d{3}$/.test(signgu))
+    return { areaCd: regn, signguCd: regn + signgu };
+  return null;
 }
