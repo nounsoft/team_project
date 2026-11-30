@@ -34,6 +34,7 @@ async function uploadAll(urls, config) {
 run(async () => {
   const config = cloudinaryConfig();
   const limit = Number(option('--limit', 0));
+  if (!Number.isInteger(limit) || limit < 0) throw new Error('--limit은 0 이상의 정수로 적으세요.');
   const { client, db } = await getDb();
   try {
     const docsBy = {};
@@ -48,7 +49,7 @@ run(async () => {
       for (const d of docs)
         for (const u of [d.image, ...(d.images ?? [])])
           if (isTourApiUrl(u)) {
-            urls.add(u);
+            urls.add(u); // http·https가 섞여도 같은 사진은 같은 public_id(overwrite=false)라 Cloudinary에는 하나만 생김
             n++;
           }
       console.log(`${name}: 문서 ${docs.length}개, TourAPI 사진 ${n}장`);
@@ -78,7 +79,8 @@ run(async () => {
       if (ops.length) await db.collection(name).bulkWrite(ops);
       console.log(`${name}: ${ops.length}개 문서 주소 교체`);
     }
-    if (failed.length) console.log('실패한 사진은 원래 주소로 남았습니다. 다시 실행하면 그것만 다시 올립니다.');
+    if (failed.length)
+      console.log('실패한 사진은 원래 주소로 남았습니다. 다시 실행하면 그것만 다시 올립니다.');
   } finally {
     await client.close();
   }

@@ -69,7 +69,7 @@ db/
 ├── AGENTS.md
 ├── schema.md                원본 스키마 (계약 문서)
 ├── package.json
-├── .env.example             MONGODB_URI= / TOURAPI_KEY= / DEMO_PASSWORD=
+├── .env.example             MONGODB_URI= / TOURAPI_KEY= / DEMO_PASSWORD= / CLOUDINARY_*=
 ├── data/                    공유 스프레드시트에서 내려받은 CSV (커밋함)
 │   ├── places.csv
 │   ├── restaurants.csv

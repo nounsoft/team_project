@@ -66,6 +66,7 @@ export async function uploadRemote(url, { cloudName, apiKey, apiSecret }) {
   const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
     method: 'POST',
     body,
+    signal: AbortSignal.timeout(60_000), // 원격 응답이 멈추면 재시도로 넘어가게
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json.secure_url) throw new Error(json.error?.message ?? `HTTP ${res.status}`);
