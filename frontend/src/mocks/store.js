@@ -13,7 +13,13 @@ export const db = {
     { id: 'u1', email: 'demo@example.com', nickname: '여행자', ageGroup: '20s', role: 'user' },
     { id: 'u2', email: 'admin@example.com', nickname: '관리자', ageGroup: '30s', role: 'admin' },
     { id: 'u3', email: 'sea@example.com', nickname: '바다사랑', ageGroup: '40s', role: 'user' },
-  ].map((u) => ({ ...u, password: 'password1234', isBlocked: false, createdAt: now() })),
+  ].map((u) => ({
+    ...u,
+    password: 'password1234',
+    isBlocked: false,
+    wishPlaceIds: [],
+    createdAt: now(),
+  })),
   records: [],
   blogLinks: [],
   nextId: 1,
@@ -75,9 +81,11 @@ export function visitedIds(user) {
   return new Set(db.records.filter((r) => r.userId === user.id && r.placeId).map((r) => r.placeId));
 }
 
-export function toSummary(place, { score = 0, visited = false } = {}) {
+export const wishedIds = (user) => new Set(user?.wishPlaceIds ?? []);
+
+export function toSummary(place, { score = 0, visited = false, wished = false } = {}) {
   const { id, name, summary, region, image, ages, purposes, companions } = place;
-  return { id, name, summary, region, image, ages, purposes, companions, score, visited };
+  return { id, name, summary, region, image, ages, purposes, companions, score, visited, wished };
 }
 
 const userOf = (record) => db.users.find((u) => u.id === record.userId);

@@ -1,8 +1,10 @@
 import { Link } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getMyRecords } from '../api/records.js';
+import { getWishes } from '../api/wishes.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import FootprintMap from '../components/FootprintMap.jsx';
+import PlaceCard from '../components/PlaceCard.jsx';
 import Loading from '../components/Loading.jsx';
 import RecordActions from '../components/RecordActions.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
@@ -17,6 +19,7 @@ export default function MyPage() {
   const { user, logout } = useAuth();
   useTitle('내 여행 앨범');
   const { loading, data, error, reload } = useApi(getMyRecords, []);
+  const wishes = useApi(getWishes, []);
 
   return (
     <div className="space-y-6">
@@ -47,6 +50,30 @@ export default function MyPage() {
       {loading && <Loading />}
       {error && <ErrorMessage message={errorMessage(error)} onRetry={reload} />}
       {data && <FootprintMap records={data.items} />}
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">가고 싶은 곳</h2>
+        {wishes.loading && <Loading />}
+        {wishes.error && (
+          <ErrorMessage message={errorMessage(wishes.error)} onRetry={wishes.reload} />
+        )}
+        {wishes.data && wishes.data.items.length === 0 && (
+          <p className="text-sm text-gray-500">
+            여행지 사진의 하트를 누르면 가고 싶은 곳으로 모아 둘 수 있어요.
+          </p>
+        )}
+        {wishes.data && wishes.data.items.length > 0 && (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {wishes.data.items.map((p) => (
+              <li key={p.id}>
+                <PlaceCard place={p} onWishChange={wishes.reload} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="text-lg font-semibold">내 앨범</h2>
       {data && data.items.length === 0 && (
         <p className="py-12 text-center text-gray-500">
           아직 앨범이 없습니다. 다녀온 여행지를 앨범으로 남겨 보세요.

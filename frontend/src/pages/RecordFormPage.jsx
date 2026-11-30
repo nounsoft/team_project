@@ -6,9 +6,9 @@ import { createRecord, getMyRecords, updateRecord } from '../api/records.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Loading from '../components/Loading.jsx';
 import PhotoUploader from '../components/PhotoUploader.jsx';
-import { REGIONS } from '../constants/codes.js';
+import { EXPENSE_CATEGORIES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
-import { todayKst } from '../utils/format.js';
+import { formatWon, todayKst } from '../utils/format.js';
 import { useTitle } from '../hooks/useTitle.js';
 
 const input = 'min-h-11 w-full rounded-lg border border-gray-300 px-3';
@@ -178,6 +178,69 @@ function LinkRows({ label, items, max, onChange }) {
   );
 }
 
+// 여행 경비(schema v8): 항목 + 금액(원), 최대 20개
+function ExpenseRows({ items, onChange }) {
+  const set = (i, key, value) =>
+    onChange(items.map((item, j) => (j === i ? { ...item, [key]: value } : item)));
+  const total = cleanExpenses(items).reduce((sum, e) => sum + e.amount, 0);
+  return (
+    <fieldset className="space-y-2">
+      <legend className="font-semibold">
+        여행 경비{' '}
+        <span className="text-sm font-normal text-gray-500">(선택, 나만 보여요 · 최대 20개)</span>
+      </legend>
+      {items.map((item, i) => (
+        <div key={i} className="flex gap-2 rounded-lg bg-gray-50 p-2">
+          <select
+            value={item.category}
+            onChange={(e) => set(i, 'category', e.target.value)}
+            aria-label={`경비 ${i + 1} 항목`}
+            className={`${input} w-28 shrink-0`}
+          >
+            {Object.entries(EXPENSE_CATEGORIES).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <input
+            value={item.amount}
+            onChange={(e) => set(i, 'amount', e.target.value.replace(/[^0-9]/g, ''))}
+            placeholder="금액(원)"
+            inputMode="numeric"
+            aria-label={`경비 ${i + 1} 금액`}
+            className={input}
+          />
+          <button
+            type="button"
+            onClick={() => onChange(items.filter((_, j) => j !== i))}
+            className={smallButton}
+          >
+            빼기
+          </button>
+        </div>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {items.length < 20 && (
+          <button
+            type="button"
+            onClick={() => onChange([...items, { category: 'food', amount: '' }])}
+            className={smallButton}
+          >
+            + 경비 추가
+          </button>
+        )}
+        {total > 0 && <span className="text-sm text-gray-600">합계 {formatWon(total)}</span>}
+      </div>
+    </fieldset>
+  );
+}
+
+const cleanExpenses = (rows) =>
+  rows
+    .filter((r) => r.amount !== '')
+    .map((r) => ({ category: r.category, amount: Number(r.amount) }));
+
 const cleanRows = (rows) =>
   rows
     .map((r) => ({ name: r.name.trim(), url: r.url.trim() || null }))
@@ -199,6 +262,8 @@ function validate(form) {
     if (!row.name) return '맛집·숙소 이름을 입력해 주세요';
     if (row.url && !row.url.startsWith('https://')) return '주소는 https://로 시작해야 합니다';
   }
+  if (cleanExpenses(form.expenses).some((e) => e.amount > 10_000_000))
+    return '경비 금액은 1,000만 원까지 입력할 수 있습니다';
   return '';
 }
 
@@ -226,6 +291,7 @@ function RecordForm({ initial, fixedPlace, recordId }) {
       restaurants: cleanRows(form.restaurants),
       stays: cleanRows(form.stays),
       isPublic: form.isPublic,
+      expenses: cleanExpenses(form.expenses),
     };
     if (form.manual) {
       Object.assign(body, { placeId: null, placeName: form.placeName.trim(), region: form.region });
@@ -335,6 +401,7 @@ function RecordForm({ initial, fixedPlace, recordId }) {
         max={LIMITS.stays}
         onChange={(stays) => update({ stays })}
       />
+      <ExpenseRows items={form.expenses} onChange={(expenses) => update({ expenses })} />
 
       <label className="flex min-h-11 items-start gap-2">
         <input
@@ -380,6 +447,7 @@ const EMPTY = {
   restaurants: [],
   stays: [],
   isPublic: false,
+  expenses: [],
 };
 
 // 주소에 따라 세 가지: /places/:id/record(여행지 고정), /records/new, /records/:recordId/edit
@@ -411,6 +479,7 @@ export default function RecordFormPage() {
           restaurants: toRows(r.restaurants),
           stays: toRows(r.stays),
           isPublic: r.isPublic,
+          expenses: (r.expenses ?? []).map((e) => ({ ...e, amount: String(e.amount) })),
         },
       };
     }

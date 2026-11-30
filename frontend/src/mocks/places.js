@@ -10,6 +10,7 @@ import {
   toSummary,
   visitedIds,
   wait,
+  wishedIds,
 } from './store.js';
 
 const byScoreThenName = (a, b) => b.score - a.score || a.name.localeCompare(b.name, 'ko');
@@ -32,7 +33,9 @@ export async function getRecommendations({ age, purpose, companion, includeVisit
         (companion && p.companions.includes(companion) ? 1 : 0);
       return { place: p, ageOk, purposeOk, score };
     });
-  const summary = ({ place, score }) => toSummary(place, { score, visited: visited.has(place.id) });
+  const wished = wishedIds(user);
+  const summary = ({ place, score }) =>
+    toSummary(place, { score, visited: visited.has(place.id), wished: wished.has(place.id) });
 
   const items = scored
     .filter((s) => s.ageOk && s.purposeOk)
@@ -109,13 +112,15 @@ export async function getPlace(id) {
   await wait();
   const place = db.places.find((p) => p.id === id && !p.isHidden);
   if (!place) fail(404, 'NOT_FOUND', '여행지를 찾을 수 없습니다');
-  const visited = visitedIds(currentUser());
+  const user = currentUser();
+  const visited = visitedIds(user);
+  const wished = wishedIds(user);
   const restaurants = withDistance(db.restaurants, place.restaurantIds, place, 'restaurant');
   const stays = withDistance(db.stays, place.stayIds, place, 'stay');
   const nearby = db.places
     .filter((p) => p.id !== place.id && !p.isHidden)
     .map((p) => ({
-      ...toSummary(p, { visited: visited.has(p.id) }),
+      ...toSummary(p, { visited: visited.has(p.id), wished: wished.has(p.id) }),
       distanceKm: distanceKm(place, p),
     }))
     .filter((p) => p.distanceKm <= 50)
@@ -135,5 +140,7 @@ export async function getPlace(id) {
     cost: estimateCost(place, restaurants, stays),
     reviews,
     visited: visited.has(place.id),
+    wished: wished.has(place.id),
+    crowd: [], // 가짜 모드에는 혼잡도 예측 데이터가 없다(api.md v5: 없으면 [])
   };
 }

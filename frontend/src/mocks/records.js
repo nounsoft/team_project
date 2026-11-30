@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORIES } from '../constants/codes.js';
 import {
   byNewest,
   currentUser,
@@ -57,6 +58,20 @@ function applyBody(record, body) {
     if (key in body) next[key] = body[key];
   }
   if ('isPublic' in body) next.isPublic = body.isPublic;
+  if ('expenses' in body) {
+    const ok =
+      Array.isArray(body.expenses) &&
+      body.expenses.length <= 20 &&
+      body.expenses.every(
+        (e) =>
+          EXPENSE_CATEGORIES[e?.category] &&
+          Number.isInteger(e.amount) &&
+          e.amount >= 0 &&
+          e.amount <= 10_000_000,
+      );
+    if (!ok) fail(400, 'VALIDATION_ERROR', '경비 항목을 확인해 주세요');
+    next.expenses = body.expenses.map(({ category, amount }) => ({ category, amount }));
+  }
   if ('placeId' in body) {
     if (body.placeId) {
       const place = db.places.find((p) => p.id === body.placeId && !p.isHidden);
@@ -97,6 +112,7 @@ export async function createRecord(body) {
   };
   const record = applyBody(base, { placeId: null, ...body });
   db.records.push(record);
+  if (record.placeId) user.wishPlaceIds = user.wishPlaceIds.filter((id) => id !== record.placeId);
   return { record: toRecord(record) };
 }
 
@@ -112,6 +128,9 @@ export async function updateRecord(id, body) {
   await wait();
   const index = findMine(id);
   db.records[index] = applyBody(db.records[index], body);
+  const { placeId, userId } = db.records[index];
+  const owner = db.users.find((u) => u.id === userId);
+  if (body.placeId && owner) owner.wishPlaceIds = owner.wishPlaceIds.filter((x) => x !== placeId);
   return { record: toRecord(db.records[index]) };
 }
 
