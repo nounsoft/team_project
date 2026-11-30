@@ -195,7 +195,7 @@ function ExpenseRows({ items, onChange }) {
             value={item.category}
             onChange={(e) => set(i, 'category', e.target.value)}
             aria-label={`경비 ${i + 1} 항목`}
-            className={`${input} w-28 shrink-0`}
+            className="min-h-11 w-28 shrink-0 rounded-lg border border-gray-300 px-2"
           >
             {Object.entries(EXPENSE_CATEGORIES).map(([code, label]) => (
               <option key={code} value={code}>

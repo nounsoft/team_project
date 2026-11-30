@@ -10,11 +10,11 @@ export default function ExpenseSummary({ record }) {
     [record.placeId],
   );
   const byCategory = Object.keys(EXPENSE_CATEGORIES)
+    .filter((c) => record.expenses.some((e) => e.category === c)) // 0원(무료)도 적었으면 보여 준다
     .map((c) => [
       c,
       record.expenses.filter((e) => e.category === c).reduce((sum, e) => sum + e.amount, 0),
-    ])
-    .filter(([, sum]) => sum > 0);
+    ]);
   const total = record.expenses.reduce((sum, e) => sum + e.amount, 0);
   const cost = data?.cost;
 

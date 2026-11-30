@@ -1,4 +1,4 @@
-import { EXPENSE_CATEGORIES } from '../constants/codes.js';
+import { EXPENSE_CATEGORIES, isCode } from '../constants/codes.js';
 import {
   byNewest,
   currentUser,
@@ -64,7 +64,7 @@ function applyBody(record, body) {
       body.expenses.length <= 20 &&
       body.expenses.every(
         (e) =>
-          EXPENSE_CATEGORIES[e?.category] &&
+          isCode(EXPENSE_CATEGORIES, e?.category) &&
           Number.isInteger(e.amount) &&
           e.amount >= 0 &&
           e.amount <= 10_000_000,

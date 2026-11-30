@@ -51,16 +51,25 @@ export default function WishButton({ placeId, wished, compact = false, onChange 
 
   if (compact) {
     return (
-      <button
-        type="button"
-        onClick={toggle}
-        aria-pressed={on}
-        aria-label={on ? '찜 취소' : '가고 싶어요(찜)'}
-        title={error || undefined}
-        className="grid size-11 place-items-center rounded-full bg-white/90 text-gray-700 shadow-sm hover:bg-white"
-      >
-        {icon}
-      </button>
+      <span className="flex flex-col items-end gap-1">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-pressed={on}
+          aria-label={on ? '찜 취소' : '가고 싶어요(찜)'}
+          className="grid size-11 place-items-center rounded-full bg-white/90 text-gray-700 shadow-sm hover:bg-white"
+        >
+          {icon}
+        </button>
+        {error && (
+          <span
+            role="alert"
+            className="max-w-40 rounded bg-white/95 px-1.5 py-0.5 text-xs text-red-600"
+          >
+            {error}
+          </span>
+        )}
+      </span>
     );
   }
   return (
