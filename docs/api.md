@@ -185,7 +185,7 @@
 - `nearby`는 PlaceSummary에 `distanceKm`가 더해진 형태, `score`는 `0`. 직선거리 50km 이내 최대 3곳이며, 없으면 `[]`
 - `reviews`는 이 여행지의 추천 글(`isPublic: true`이고 `isHiddenByAdmin: false`, 차단 회원 것 제외), 최신순 최대 20개
 - `restaurants`·`stays`는 `isHidden: true`인 것을 빼고, 각 항목의 `blogLinks`는 관리자가 연결한 글 최신순 최대 3개(없으면 `[]`)
-- (v5) `wished`: 로그인한 사용자가 찜했으면 `true`, 아니면 `false`. `crowd`: 이 여행지의 혼잡도 예측(관광공사 "관광지 집중률", 0~100, 클수록 붐빔) 중 **오늘(한국 시간)부터 7일**, 날짜순. 데이터가 없으면 `[]`(화면은 섹션을 숨김)
+- (v5) `wished`: 로그인한 사용자가 찜했으면 `true`, 아니면 `false`. `crowd`: 이 여행지의 혼잡도 예측(관광공사 "관광지 집중률", 0~100, 클수록 붐빔) 중 **오늘(한국 시간)부터 7일**(오늘 포함, 오늘~오늘+6일 중 데이터가 있는 날, 최대 7개), 날짜순. 데이터가 없으면 `[]`(화면은 섹션을 숨김)
 - `cost.perPerson`은 1인 비용(입장료 + 식사 3끼), `cost.stay`는 숙소 1박 **객실** 요금(숙소 가격이 없으면 `null`). 계산 규칙은 `db/schema.md` "3. 계산 규칙"
 실패: 404 `NOT_FOUND`
 
@@ -284,7 +284,7 @@
 로그인 "필요"(3절 규칙 그대로: 차단 회원은 403). 찜 목록은 `users.wishPlaceIds`(`db/schema.md` v8)에 있다.
 
 - `GET /api/wishes` → `{ "data": { "items": [PlaceSummary] } }`: 최근에 찜한 순. 숨긴 여행지는 뺀다. `score`는 `0`, `wished`는 모두 `true`, `visited`는 앨범 여부대로
-- `PUT /api/wishes/:placeId` → `{ "data": { "placeId": "126508", "wished": true } }`: 이미 찜했으면 그대로 200(목록 끝으로 옮기지 않음). 없거나 숨긴 여행지면 404 `NOT_FOUND`, 이미 100개면 400 `VALIDATION_ERROR` "찜은 100곳까지 할 수 있습니다"
+- `PUT /api/wishes/:placeId` → `{ "data": { "placeId": "126508", "wished": true } }`: 먼저 여행지를 확인해 없거나 숨긴 여행지면 404 `NOT_FOUND`(이미 찜했어도). 이미 찜했으면 그대로 200(목록 끝으로 옮기지 않음). 새로 찜하는데 이미 100개면 400 `VALIDATION_ERROR` "찜은 100곳까지 할 수 있습니다"
 - `DELETE /api/wishes/:placeId` → `{ "data": { "placeId": "126508", "wished": false } }`: 찜하지 않았어도 200
-- 그 여행지로 앨범을 만들면(`POST /api/records`에 `placeId`) 서버가 찜에서 뺀다(가본 곳이 됨)
+- 그 여행지로 앨범을 만들거나(`POST /api/records`에 `placeId`) 앨범을 그 여행지에 연결하면(`PUT /api/records/:id`의 `placeId`) 서버가 그 사용자의 찜에서 뺀다(가본 곳이 됨)
 

@@ -269,7 +269,7 @@
 
 `tourapi` 한국관광공사 TourAPI, `standard` 전국관광지정보표준데이터, `visitjeju` 비짓제주, `manual` 직접 입력
 
-### expenseCategory (지출 항목, 시간 남으면)
+### expenseCategory (지출 항목)
 
 `transport` 교통, `stay` 숙박, `food` 식비, `ticket` 입장료, `etc` 기타
 
