@@ -30,6 +30,7 @@
 
 - 공공데이터포털 키는 신청 후 실제로 동작하기까지 시간이 걸릴 수 있다. 가장 먼저 신청하고, 그동안 스프레드시트 수작업 입력으로 진행한다.
 - **`TOURAPI_KEY`는 `db/.env`에만 둔다.** 백엔드·프론트·배포 서비스(Vercel·클라우드타입)에 주지 않는다.
+- (v7) TourAPI 사진을 Cloudinary로 복사하려면 `db/.env`에 `CLOUDINARY_CLOUD_NAME`·`CLOUDINARY_API_KEY`·`CLOUDINARY_API_SECRET`(백엔드와 같은 계정 값)을 넣는다. Cloudinary 패키지는 쓰지 않고 Node `fetch`로 Upload API를 부른다.
 - `db/`는 배포하지 않으므로 배포 서비스에 등록할 값이 없다.
 
 ## 2. 데이터 쓰기 범위 (중요)
@@ -59,7 +60,7 @@
 `package.json`에 `"engines": { "node": "24.x" }`. 같은 폴더에 `.npmrc`(`save-exact=true`, `engine-strict=true`). 패키지를 설치하거나 바꾼 뒤에는 최상위에서 `npm run check:versions`.
 **Mongoose를 쓰지 않는다**, `backend/`의 파일을 import 하지 않는다. 두 폴더가 서로 얽히지 않게 하기 위해서다. 서버 호출은 Node 기본 `fetch`.
 
-`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`), `set-admin`(`node --env-file=.env scripts/setAdmin.js`, 사용: `npm run set-admin -- --email <이메일> [--revoke] [--dry-run]`), `test`(`node --test`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
+`package.json`: `"type": "module"`, scripts: `fetch`(`node --env-file=.env scripts/fetchTourApi.js`), `import`(`node --env-file=.env scripts/importCsv.js`), `seed`(`node --env-file=.env scripts/seedDemo.js`), `set-admin`(`node --env-file=.env scripts/setAdmin.js`, 사용: `npm run set-admin -- --email <이메일> [--revoke] [--dry-run]`), `copy-images`(`node --env-file=.env scripts/copyImages.js`, 사용: `npm run copy-images -- [--dry-run] [--prod] [--limit 10]`), `test`(`node --test`). 린트는 최상위에서 `npm run lint`(이 폴더에 ESLint를 설치하지 않음). 인자는 `npm run fetch -- candidates --region gangwon`처럼 `--` 뒤에 붙인다
 
 ## 4. 폴더와 파일
 
@@ -68,7 +69,7 @@ db/
 ├── AGENTS.md
 ├── schema.md                원본 스키마 (계약 문서)
 ├── package.json
-├── .env.example             MONGODB_URI= / TOURAPI_KEY= / DEMO_PASSWORD=
+├── .env.example             MONGODB_URI= / TOURAPI_KEY= / DEMO_PASSWORD= / CLOUDINARY_*=
 ├── data/                    공유 스프레드시트에서 내려받은 CSV (커밋함)
 │   ├── places.csv
 │   ├── restaurants.csv
@@ -81,11 +82,13 @@ db/
     │   ├── codes.js         db/schema.md "codes.js 원본"을 그대로 복사 (직접 수정 금지)
     │   ├── tourapi.js       TourAPI 호출 + cache 저장 (6절)
     │   ├── csv.js           readCsv, writeCsv, splitList("a|b" → ["a","b"]), joinList
-    │   └── validate.js      문서 하나를 schema.md 규칙으로 검사, 틀린 줄 번호와 이유를 모아 반환
+    │   ├── validate.js      문서 하나를 schema.md 규칙으로 검사, 틀린 줄 번호와 이유를 모아 반환
+    │   └── cloudinary.js    TourAPI 사진 복사용 서명·원격 업로드·주소 교체 (schema.md v7)
     ├── (tests/lib.test.js)  위 검사·변환·안전장치 테스트 (db/tests/)
     ├── fetchTourApi.js      후보 수집, 상세·주변 맛집·숙소 채우기, 추가 사진(images) (7절)
     ├── importCsv.js         태그·가격 CSV → DB (8절)
     ├── setAdmin.js          이메일 하나를 관리자(role: admin)로 지정·해제
+    ├── copyImages.js        TourAPI 사진을 Cloudinary travel-guide/tourapi/로 복사하고 DB 주소 교체 (7절 ③-3, schema.md v7)
     └── seedDemo.js          시연 계정·기록·후기 (9절)
 ```
 
@@ -127,6 +130,7 @@ db/
               → restaurantIds·stayIds에 id를 직접 적었는데 DB에 없는 맛집·숙소는 TourAPI 상세로 받아 넣음(가격 없는 숙소를 바꿀 때)
               → (schema.md v4) 여행지·맛집·숙소의 추가 사진(`detailImage2`, 맛집은 음식 사진도)을 `images`에 최대 10개 저장(`image`와 같은 주소는 뺌). 호출이 약 1,000번이라 하루 한도를 넘으면 다음 날 이어서 돌린다(cache). 새 문서는 `images: []`·`isHidden: false`로 만든다
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
+③-3 Cloudinary로 npm run copy-images -- --dry-run   (schema.md v7. image·images의 관광공사 주소를 우리 Cloudinary travel-guide/tourapi/로 원본 그대로 복사하고 주소를 바꿈. ③·③-2를 다시 돌린 뒤에도 한 번 더. 같은 사진은 같은 이름이라 늘지 않음. 확인 후 --dry-run 빼고 실행)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import
 ⑥ 시연 데이터  npm run seed -- --dry-run → npm run seed   (시연 DB는 MONGODB_URI를 seed_prod 주소로 바꾸고 --prod)
@@ -187,6 +191,7 @@ db/
 - 컬렉션 삭제, 조건 없는 대량 삭제
 - `schema.md`에 없는 필드를 DB에 넣기(필요하면 계약 변경 PR)
 - 저작권이 불분명한 사진 넣기(`image`는 TourAPI 제공 사진만, 없으면 `null`)
+- TourAPI 사진을 Cloudinary로 복사할 때 자르기·크기 조정·형식 변환하기(공공누리 제3유형은 변경 금지. 원본 그대로 올린다)
 
 ## 12. 일정별 완료 기준
 
