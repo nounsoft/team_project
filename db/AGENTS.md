@@ -131,6 +131,7 @@ db/
               → (schema.md v4) 여행지·맛집·숙소의 추가 사진(`detailImage2`, 맛집은 음식 사진도)을 `images`에 최대 10개 저장(`image`와 같은 주소는 뺌). 호출이 약 1,000번이라 하루 한도를 넘으면 다음 날 이어서 돌린다(cache). 새 문서는 `images: []`·`isHidden: false`로 만든다
               → 새 맛집·숙소는 메뉴·가격 null, 숙소 유형 etc로 저장하고 data/restaurants.csv, data/stays.csv 끝에 추가(가격 입력용)
 ③-3 Cloudinary로 npm run copy-images -- --dry-run   (schema.md v7. image·images의 관광공사 주소를 우리 Cloudinary travel-guide/tourapi/로 원본 그대로 복사하고 주소를 바꿈. ③·③-2를 다시 돌린 뒤에도 한 번 더. 같은 사진은 같은 이름이라 늘지 않음. 확인 후 --dry-run 빼고 실행)
+③-4 혼잡도     npm run fetch -- crowd --dry-run   (schema.md v8 places.crowd. 관광공사 "관광지 집중률 방문자 추이 예측" 활용 신청이 승인돼야 함. 상세 cache의 법정동 코드(lDongRegnCd·lDongSignguCd)와 여행지 이름으로 찾음. 예측은 매일 바뀌니 시연 전날 다시 실행. 확인 후 --dry-run 빼고 실행)
 ④ 가격 입력    스프레드시트 "restaurants"·"stays" 탭에 메뉴·가격·유형 입력 → CSV로 내려받기
 ⑤ 반영        npm run import -- --dry-run → npm run import
 ⑥ 시연 데이터  npm run seed -- --dry-run → npm run seed   (시연 DB는 MONGODB_URI를 seed_prod 주소로 바꾸고 --prod)

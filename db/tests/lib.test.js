@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkTarget, dbNameFromUri } from '../scripts/lib/connect.js';
 import { joinList, splitList } from '../scripts/lib/csv.js';
-import { cleanTel, distanceKm, toBase, toImageUrls } from '../scripts/lib/tourapi.js';
+import { cleanTel, distanceKm, toBase, toCrowd, toImageUrls } from '../scripts/lib/tourapi.js';
 
 test('거리: 서울시청–부산시청 약 325km', () => {
   const d = distanceKm({ lat: 37.5663, lng: 126.9779 }, { lat: 35.1798, lng: 129.075 });
@@ -207,4 +207,19 @@ test('cloudinary: replaceUrls는 바꾼 주소만 교체하고 대표 사진과 
   });
   assert.equal(replaceUrls({ image: 'https://res/A', images: [] }, map), null);
   assert.equal(replaceUrls({ image: null }, map), null);
+});
+
+test('toCrowd: 이름이 맞는 관광지만 날짜별 rate, 날짜순·0~100', () => {
+  const items = [
+    { baseYmd: '20261203', tAtsNm: '경복궁', cnctrRate: '55.5' },
+    { baseYmd: '20261201', tAtsNm: '경복 궁', cnctrRate: 120 },
+    { baseYmd: '20261202', tAtsNm: '창덕궁', cnctrRate: 10 },
+    { baseYmd: '2026-12-04', tAtsNm: '경복궁', cnctrRate: 1 },
+    { baseYmd: '20261205', tAtsNm: '경복궁', cnctrRate: 'x' },
+  ];
+  assert.deepEqual(toCrowd(items, '경복궁'), [
+    { date: '2026-12-01', rate: 100 },
+    { date: '2026-12-03', rate: 55.5 },
+  ]);
+  assert.deepEqual(toCrowd([], '경복궁'), []);
 });
