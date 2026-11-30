@@ -10,6 +10,8 @@ const userSchema = new mongoose.Schema(
     agreedAt: { type: Date, required: true },
     role: { type: String, required: true, enum: Object.keys(ROLES), default: 'user' },
     isBlocked: { type: Boolean, required: true, default: false },
+    // 찜한 여행지 id, 최근이 끝(schema v8)
+    wishPlaceIds: { type: [String], default: [] },
   },
   { collection: 'users', timestamps: true },
 );

@@ -103,8 +103,12 @@ router.post('/', requireAuth(), writeLimiter, validateRecordBody, async (req, re
     stays: body.stays ?? [],
     isPublic: body.isPublic,
     isHiddenByAdmin: false,
-    expenses: [],
+    expenses: body.expenses ?? [],
   });
+  // 다녀왔으니 찜에서 뺀다(api.md 5절)
+  if (record.placeId) {
+    await User.updateOne({ _id: req.user.id }, { $pull: { wishPlaceIds: record.placeId } });
+  }
   res.status(201).json({ data: { record: toRecord(record) } });
 });
 
@@ -128,6 +132,7 @@ router.put('/:id', requireAuth(), validateRecordBody, async (req, res) => {
     'restaurants',
     'stays',
     'isPublic',
+    'expenses',
   ];
   for (const key of fields) {
     if (!(key in body)) continue;

@@ -1,6 +1,7 @@
 import {
   AGE_GROUPS,
   COMPANIONS,
+  EXPENSE_CATEGORIES,
   isCode,
   LINK_TARGETS,
   PURPOSES,
@@ -141,6 +142,22 @@ function validateImages(images) {
   return images;
 }
 
+// 앨범 경비(schema v8): 20개 이하, category 코드, amount 0~10,000,000 정수
+export function validateExpenses(list) {
+  if (!Array.isArray(list) || list.length > 20) {
+    throw new ApiError(400, 'VALIDATION_ERROR', '경비는 20개까지 적을 수 있습니다');
+  }
+  return list.map((e) => {
+    if (!e || typeof e !== 'object' || !isCode(EXPENSE_CATEGORIES, e.category)) {
+      throw new ApiError(400, 'VALIDATION_ERROR', '경비 항목을 확인해 주세요');
+    }
+    if (!Number.isInteger(e.amount) || e.amount < 0 || e.amount > 10_000_000) {
+      throw new ApiError(400, 'VALIDATION_ERROR', '경비 금액은 0~1,000만 원 정수여야 합니다');
+    }
+    return { category: e.category, amount: e.amount };
+  });
+}
+
 function validatePlaceLinks(list, label, max) {
   if (list == null) return [];
   if (!Array.isArray(list) || list.length > max) {
@@ -212,6 +229,9 @@ export async function validateRecordBody(req, _res, next) {
   }
   if ('stays' in body) {
     body.stays = validatePlaceLinks(body.stays, '숙소', 3);
+  }
+  if ('expenses' in body) {
+    body.expenses = validateExpenses(body.expenses);
   }
   if ('isPublic' in body || req.method === 'POST') {
     if (typeof body.isPublic !== 'boolean') {

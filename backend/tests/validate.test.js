@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   validateEmailValue,
+  validateExpenses,
   validateImageUrl,
   validateRatingValue,
   validateVisitedAtValue,
@@ -46,5 +47,17 @@ describe('validate', () => {
     validateImageUrl(
       'https://res.cloudinary.com/our-cloud/image/upload/v1/travel-guide/records/a.webp',
     );
+  });
+  it('경비: 코드·금액 범위·20개 제한', () => {
+    expect(validateExpenses([{ category: 'food', amount: 12000, x: 1 }])).toEqual([
+      { category: 'food', amount: 12000 },
+    ]);
+    expect(validateExpenses([])).toEqual([]);
+    expectReject(() => validateExpenses([{ category: '식비', amount: 1 }]));
+    expectReject(() => validateExpenses([{ category: 'food', amount: -1 }]));
+    expectReject(() => validateExpenses([{ category: 'food', amount: 1.5 }]));
+    expectReject(() => validateExpenses([{ category: 'food', amount: 10_000_001 }]));
+    expectReject(() => validateExpenses(Array(21).fill({ category: 'etc', amount: 0 })));
+    expectReject(() => validateExpenses('x'));
   });
 });

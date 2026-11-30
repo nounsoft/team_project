@@ -8,6 +8,7 @@ import placesRoutes from './routes/places.js';
 import recordsRoutes from './routes/records.js';
 import uploadsRoutes from './routes/uploads.js';
 import adminRoutes from './routes/admin.js';
+import wishesRoutes from './routes/wishes.js';
 
 // NoSQL 인젝션 방지
 mongoose.set('strictQuery', true);
@@ -48,6 +49,7 @@ app.use('/api/places', placesRoutes);
 app.use('/api/records', recordsRoutes);
 app.use('/api/uploads', uploadsRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/wishes', wishesRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
