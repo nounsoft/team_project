@@ -5,4 +5,6 @@
   --color-primary: #2563eb;
   --color-accent: #f59e0b;
   --font-sans: 'Pretendard', system-ui, sans-serif;
+  --font-logo:
+    'Jua', 'Pretendard', sans-serif; /* 로고 글자만. index.html에서 "발자국" 세 글자만 받는다 */
 }
