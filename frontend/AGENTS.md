@@ -208,6 +208,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
   --color-primary: #2563eb;   /* 11/30 월 디자인 기준으로 바꿈 */
   --color-accent: #f59e0b;
   --font-sans: "Pretendard", system-ui, sans-serif;
+  --font-logo: "Jua", "Pretendard", sans-serif; /* 헤더 로고 글자만(Logo.jsx). index.html에서 세 글자만 받음 */
 }
 ```
 
