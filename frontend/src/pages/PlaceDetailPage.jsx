@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getPlace } from '../api/places.js';
@@ -56,7 +56,20 @@ export default function PlaceDetailPage() {
   const [params] = useSearchParams();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getPlace(id), [id, isLoggedIn]);
-  const [showMap, setShowMap] = useState(false);
+  // 지도를 연 여행지 id(다른 여행지로 옮기면 자동으로 닫힘)
+  const [mapFor, setMapFor] = useState(null);
+  const closeMap = useCallback(() => setMapFor(null), []);
+  const markers = useMemo(
+    () =>
+      data
+        ? [
+            { kind: 'place', ...data.place },
+            ...data.restaurants.map((r) => ({ kind: 'restaurant', ...r })),
+            ...data.stays.map((s) => ({ kind: 'stay', ...s })),
+          ].filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lng))
+        : [],
+    [data],
+  );
   useTitle(data?.place.name);
 
   if (loading) return <Loading />;
@@ -80,16 +93,8 @@ export default function PlaceDetailPage() {
 
   return (
     <article className="space-y-8">
-      {showMap && (
-        <MapModal
-          title={place.name}
-          markers={[
-            { kind: 'place', ...place },
-            ...restaurants.map((r) => ({ kind: 'restaurant', ...r })),
-            ...stays.map((s) => ({ kind: 'stay', ...s })),
-          ].filter((m) => Number.isFinite(m.lat) && Number.isFinite(m.lng))}
-          onClose={() => setShowMap(false)}
-        />
+      {mapFor === id && markers.length > 0 && (
+        <MapModal title={place.name} markers={markers} onClose={closeMap} />
       )}
       <PhotoStrip urls={[place.image, ...place.images]} alt={place.name} />
 
@@ -114,9 +119,11 @@ export default function PlaceDetailPage() {
             다녀왔어요
           </Link>
           <WishButton key={place.id} placeId={place.id} wished={wished} />
-          <button type="button" onClick={() => setShowMap(true)} className={linkButton}>
-            지도에서 보기
-          </button>
+          {markers.length > 0 && (
+            <button type="button" onClick={() => setMapFor(id)} className={linkButton}>
+              지도에서 보기
+            </button>
+          )}
           <a href={naverMapUrl(place.name, place.region)} {...mapPopup} className={linkButton}>
             네이버 지도
           </a>

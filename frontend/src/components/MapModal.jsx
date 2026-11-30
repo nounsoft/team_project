@@ -18,6 +18,7 @@ export function project(lat, lng, z) {
 
 // 모든 점이 여백을 두고 들어가는 가장 큰 줌과 그 중심
 export function fitView(points, width, height, pad = 48) {
+  if (!points.length) return null;
   for (let z = 16; z > MIN_Z; z--) {
     const p = points.map((m) => project(m.lat, m.lng, z));
     const xs = p.map((q) => q.x);
@@ -71,6 +72,7 @@ export default function MapModal({ title, markers, onClose }) {
 
   function zoom(delta) {
     setView((v) => {
+      if (!v) return v; // 첫 크기를 재기 전
       const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z + delta));
       const k = 2 ** (z - v.z);
       return { z, x: v.x * k, y: v.y * k };
@@ -137,7 +139,7 @@ export default function MapModal({ title, markers, onClose }) {
             const dx = e.clientX - drag.current.x;
             const dy = e.clientY - drag.current.y;
             drag.current = { x: e.clientX, y: e.clientY };
-            setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
+            setView((v) => v && { ...v, x: v.x - dx, y: v.y - dy });
           }}
           onPointerUp={() => (drag.current = null)}
           onPointerCancel={() => (drag.current = null)}
@@ -166,7 +168,7 @@ export default function MapModal({ title, markers, onClose }) {
               </span>
             </div>
           ))}
-          <div className="absolute top-2 right-2 flex flex-col gap-1">
+          <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
             {[
               [1, '+', '확대'],
               [-1, '−', '축소'],
