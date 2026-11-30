@@ -45,7 +45,9 @@ export function buildCourse({ place, restaurants, stays, nearby }) {
         perPerson: true,
       },
     ],
-  ].map((day) => day.filter(Boolean));
+  ]
+    .map((day) => day.filter(Boolean))
+    .filter((day) => day.length > 0);
 
   const items = days.flat();
   const sum = (list) =>
@@ -107,7 +109,8 @@ export default function CourseSection({ data }) {
           <button
             type="button"
             onClick={() => setPeople(Math.max(1, people - 1))}
-            className="size-11 rounded-lg border border-gray-300 bg-white text-lg"
+            disabled={people <= 1}
+            className="size-11 rounded-lg border border-gray-300 bg-white text-lg disabled:opacity-40"
             aria-label="인원 줄이기"
           >
             −
@@ -118,7 +121,8 @@ export default function CourseSection({ data }) {
           <button
             type="button"
             onClick={() => setPeople(Math.min(8, people + 1))}
-            className="size-11 rounded-lg border border-gray-300 bg-white text-lg"
+            disabled={people >= 8}
+            className="size-11 rounded-lg border border-gray-300 bg-white text-lg disabled:opacity-40"
             aria-label="인원 늘리기"
           >
             +
