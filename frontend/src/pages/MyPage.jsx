@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getMyRecords } from '../api/records.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
+import FootprintMap from '../components/FootprintMap.jsx';
 import Loading from '../components/Loading.jsx';
 import RecordActions from '../components/RecordActions.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
@@ -45,6 +46,7 @@ export default function MyPage() {
 
       {loading && <Loading />}
       {error && <ErrorMessage message={errorMessage(error)} onRetry={reload} />}
+      {data && <FootprintMap records={data.items} />}
       {data && data.items.length === 0 && (
         <p className="py-12 text-center text-gray-500">
           아직 앨범이 없습니다. 다녀온 여행지를 앨범으로 남겨 보세요.

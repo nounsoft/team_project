@@ -94,7 +94,8 @@ frontend/
     │   ├── CostSummary.jsx   props: cost
     │   ├── ReviewList.jsx    props: reviews(추천 글 카드 목록)
     │   ├── PlaceLinkList.jsx props: items(`{ name, url }[]`) 앨범의 주변 맛집·숙소
-    │   ├── Logo.jsx          헤더 로고(발자국 세 개 + "발자국", 글자는 Jua)
+    │   ├── Logo.jsx          헤더 로고(발자국 세 개 + "발자국", 글자는 Jua). PawIcon(발바닥 하나)도 내보냄
+    │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장) + 발자국 배지 6개. 내 앨범의 region으로 화면에서 계산(API 추가 없음)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
         ├── HomePage.jsx
