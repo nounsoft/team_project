@@ -28,9 +28,9 @@ export function openPopup(event) {
   );
   if (!popup) return;
   event.preventDefault();
+  popup.focus();
   try {
     popup.opener = null; // 열린 지도 페이지가 우리 창을 건드리지 못하게
-    popup.focus();
   } catch {
     // 이미 열린 팝업(다른 사이트)을 다시 쓰면 접근이 막혀 오류가 난다. 주소는 이미 바뀌었으니 무시
   }
