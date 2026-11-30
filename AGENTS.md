@@ -218,6 +218,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | db | `MONGODB_URI` | 스크립트가 쓸 DB 주소 |
 | db | `TOURAPI_KEY` | 공공데이터포털 인증키(디코딩 키) |
 | db | `DEMO_PASSWORD` | 시연 계정 비밀번호 |
+| db | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | TourAPI 사진을 Cloudinary로 복사할 때(`npm run copy-images`, `db/schema.md` v7). 백엔드와 같은 계정 값 |
 | frontend (선택) | `VITE_KAKAO_MAP_KEY` | 카카오 지도 JavaScript 키. 지도 표시를 할 때만. 브라우저에 보이는 공개용 키라 카카오 콘솔에서 도메인을 제한한다 |
 
 `.env`는 절대 커밋하지 않는다. 폴더마다 값을 비운 `.env.example`만 커밋한다. `.env`는 `dotenv` 없이 Node의 `--env-file` 옵션으로 읽는다(각 폴더 `package.json` scripts).
@@ -233,7 +234,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | 3 | 공공데이터포털 "관광지 집중률 방문자 추이 예측" 활용 신청 | 인증키 | (시간 남으면) | DB | 혼잡도 표시용. 선택 |
 | 4 | 공공데이터포털 "전국관광지정보표준데이터" | 파일 내려받기 | 없음 | DB | 키 없이 파일로 받을 수 있음. 보충 데이터 |
 | 5 | MongoDB Atlas ([mongodb.com/atlas](https://www.mongodb.com/atlas)) | 무료 M0 클러스터, DB 계정별 접속 주소 | `MONGODB_URI` (backend, db) | DB | 계정 구성은 `db/AGENTS.md` "Atlas 설정" |
-| 6 | Cloudinary ([cloudinary.com](https://cloudinary.com)) | Cloud name, API Key, API Secret | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (backend) | 백엔드 | 무료 플랜. API Secret은 백엔드 `.env`·클라우드타입에만 |
+| 6 | Cloudinary ([cloudinary.com](https://cloudinary.com)) | Cloud name, API Key, API Secret | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` (backend, db) | 백엔드 | 무료 플랜. API Secret은 백엔드 `.env`·클라우드타입과 DB 담당 `db/.env`(TourAPI 사진 복사)에만 |
 | 7 | Vercel ([vercel.com](https://vercel.com)) | GitHub로 로그인, **화면 프로젝트 1개**(이름 `team-project`, Root Directory `frontend`). 웹 주소에 밑줄을 쓸 수 없어 저장소 이름 `team_project`와 달리 하이픈 | 없음 (화면 환경 변수를 여기에 등록) | 프론트 | 무료(Hobby) |
 | 7-2 | 클라우드타입 ([cloudtype.io](https://cloudtype.io)) | GitHub로 로그인, 서비스 2개(`travel-api-dev`, `travel-api`), 서브 디렉토리 `backend` | 없음 (서버 환경 변수를 여기에 등록) | 백엔드 | 무료는 매일 1회 자동 중지. 시연 기간(12/2 수~12/6 일) 유료(Hobby) 전환 여부를 팀이 결정 |
 | 8 | GitHub ([github.com](https://github.com)) | 저장소, 팀원 초대 | 없음 | 팀장 | 비공개면 Settings → Collaborators로 초대 |
