@@ -124,13 +124,13 @@ export default function RecordDetailPage() {
 
         {photos.length > 0 && (
           <section className="space-y-3">
-            <ul className="flex flex-wrap justify-center gap-6 py-2">
+            <ul className="flex flex-wrap justify-center gap-4 py-2 md:gap-6">
               {record.images.slice(0, tilts.length).map((img, i) => (
                 <li key={img.publicId} className={`bg-white p-2 pb-6 shadow-md ${tilts[i]}`}>
                   <img
                     src={thumbUrl(img.url, 400)}
                     alt={`${record.placeName} 사진 ${i + 1}`}
-                    className="size-36 object-cover md:size-48"
+                    className="size-28 object-cover md:size-48"
                   />
                 </li>
               ))}
