@@ -81,7 +81,8 @@ frontend/
     ├── utils/
     │   ├── image.js      compressImage, thumbUrl (7절)
     │   ├── links.js      telUrl, naverMapUrl, kakaoMapUrl, naverBlogUrl (7절)
-    │   └── format.js     formatWon, formatDate
+    │   ├── format.js     formatWon, formatDate
+    │   └── album.js      diaryDate, fillItems(앨범 "일기 채우기" 6항목. 앨범 화면 카드와 마이페이지 "일기 N/6"이 같이 씀)
     ├── components/
     │   ├── Layout.jsx        헤더(로고, 로그인/마이페이지 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
     │   ├── Loading.jsx       로딩 표시
@@ -106,7 +107,7 @@ frontend/
         ├── PlaceDetailPage.jsx
         ├── RecordFormPage.jsx
         ├── LoginPage.jsx
-        ├── MyPage.jsx        내 앨범(공개·비공개 표시)
+        ├── MyPage.jsx        내 앨범 책장(연도별 칸, 지역 걸러 보기, 표지 카드에 별점 도장·공개 여부·"일기 N/6". 수정·공개·삭제는 앨범 안에서)
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(일기장 모양: 표지 사진(없으면 여행지 대표 사진, 자르지 않음)·별점 도장·폴라로이드 사진(크게 보기 팝업). 본인이면 수정·삭제·공개 전환과 빈 항목 "일기 채우기" 카드)
         └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원)

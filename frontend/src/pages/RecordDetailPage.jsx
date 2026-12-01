@@ -14,35 +14,10 @@ import { REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useTitle } from '../hooks/useTitle.js';
-import { MAX_PHOTOS, thumbUrl } from '../utils/image.js';
-
-// visitedAt "YYYY-MM-DD"를 "2026년 7월 7일 화요일"로. UTC로 읽고 UTC로 써서 날짜가 밀리지 않게 한다
-const diaryDate = new Intl.DateTimeFormat('ko-KR', {
-  dateStyle: 'full',
-  timeZone: 'UTC',
-});
+import { diaryDate, fillItems } from '../utils/album.js';
+import { thumbUrl } from '../utils/image.js';
 
 const tilts = ['-rotate-3', 'rotate-2 md:translate-y-3', '-rotate-1', 'rotate-1'];
-
-// 일기 채우기 카드: 비어 있는 항목만 보여 주고, 누르면 수정 화면으로
-function fillItems(record) {
-  return [
-    { done: Boolean(record.title), title: '제목 붙이기', hint: `예: ${record.placeName} 여행` },
-    {
-      done: record.images.length > 0,
-      title: '사진 붙이기',
-      hint: `${MAX_PHOTOS}장까지. 첫 사진이 표지가 돼요`,
-    },
-    { done: Boolean(record.text), title: '이야기 쓰기', hint: '기억에 남은 순간을 적어 보세요' },
-    { done: record.restaurants.length > 0, title: '먹은 곳 적기', hint: '맛집 5곳까지' },
-    { done: record.stays.length > 0, title: '잔 곳 적기', hint: '숙소 3곳까지' },
-    {
-      done: record.expenses?.length > 0,
-      title: '가계부 적기',
-      hint: '교통·숙박·식비·입장료. 나만 보여요',
-    },
-  ];
-}
 
 export default function RecordDetailPage() {
   const { id } = useParams();
