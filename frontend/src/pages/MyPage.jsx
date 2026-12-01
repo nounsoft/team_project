@@ -48,7 +48,7 @@ function AlbumCover({ record, tilt }) {
         <p className="text-xs text-stone-500">
           {formatDate(record.visitedAt)} · {REGIONS[record.region]}
         </p>
-        <h3 className="line-clamp-2 font-semibold">{record.title || record.placeName}</h3>
+        <h4 className="line-clamp-2 font-semibold">{record.title || record.placeName}</h4>
         <div className="flex flex-wrap items-center gap-1">
           <RecordBadges record={record} />
           {done < fills.length && (
