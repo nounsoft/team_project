@@ -80,8 +80,8 @@ export default function RecordDetailPage() {
   const todo = fills.filter((f) => !f.done);
 
   return (
-    <div className="mx-[calc(50%-50vw)] -mt-6 bg-stone-100 pb-12">
-      <section className="relative flex h-56 items-end overflow-hidden bg-slate-700 md:h-80">
+    <div className="mx-[calc(50%-50vw)] -my-6 bg-stone-100 pb-12">
+      <section className="relative flex min-h-56 items-end overflow-hidden bg-slate-700 md:min-h-80">
         {photos.length > 0 ? (
           <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
@@ -104,6 +104,7 @@ export default function RecordDetailPage() {
       <article className="relative mx-3 -mt-12 max-w-3xl space-y-8 rounded-md bg-white p-5 shadow-lg md:mx-auto md:p-12">
         <div
           className="absolute -top-8 right-4 flex size-24 -rotate-6 flex-col items-center justify-center rounded-full border-[3px] border-amber-600 bg-white text-amber-700 md:right-10 md:size-28"
+          role="img"
           aria-label={`별점 ${record.rating}점`}
         >
           <span className="text-2xl font-bold">★ {record.rating}</span>
