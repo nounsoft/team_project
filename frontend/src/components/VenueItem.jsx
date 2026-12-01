@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import { formatWon } from '../utils/format.js';
 import { thumbUrl } from '../utils/image.js';
-import { external, mapPopup, naverBlogUrl, naverMapUrl, telUrl } from '../utils/links.js';
+import { mapPopup, naverBlogUrl, naverMapUrl, telUrl } from '../utils/links.js';
 import PhotoStrip from './PhotoStrip.jsx';
 
 const button =
@@ -9,7 +9,7 @@ const button =
 
 // 맛집·숙소 한 곳(RestaurantList·StayList가 같이 쓴다)
 export default function VenueItem({ venue, region, detail, priceLabel }) {
-  const [open, setOpen] = useState(false);
+  const photoDialog = useRef(null);
   const photos = [venue.image, ...(venue.images ?? [])].filter(Boolean);
   const price =
     venue.priceMin == null && venue.priceMax == null
@@ -49,27 +49,45 @@ export default function VenueItem({ venue, region, detail, priceLabel }) {
         <a href={naverMapUrl(venue.name, region)} {...mapPopup} className={button}>
           예약·길찾기
         </a>
-        <a href={naverBlogUrl(venue.name, region)} {...external} className={button}>
+        <a href={naverBlogUrl(venue.name, region)} {...mapPopup} className={button}>
           블로그 후기 검색
         </a>
         {photos.length > 1 && (
-          <button type="button" onClick={() => setOpen(!open)} className={button}>
-            {open ? '사진 닫기' : `사진 ${photos.length}장`}
+          <button type="button" onClick={() => photoDialog.current.showModal()} className={button}>
+            사진 {photos.length}장
           </button>
         )}
       </div>
 
-      {open && (
-        <div className="mt-3">
-          <PhotoStrip urls={photos} alt={venue.name} height="h-40" />
-        </div>
+      {/* 화면 안 사진 팝업. <dialog>가 Esc 닫기·포커스 가두기를 해 준다. 바깥(어두운 곳)을 눌러도 닫힌다 */}
+      {photos.length > 1 && (
+        <dialog
+          ref={photoDialog}
+          aria-label={`${venue.name} 사진`}
+          onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+          className="m-auto w-[min(900px,95vw)] rounded-2xl p-0 backdrop:bg-black/60"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3">
+            <h2 className="truncate font-semibold">{venue.name} 사진</h2>
+            <button
+              type="button"
+              onClick={() => photoDialog.current.close()}
+              className="min-h-11 shrink-0 rounded-lg px-3 text-sm hover:bg-gray-100"
+            >
+              닫기
+            </button>
+          </div>
+          <div className="p-3">
+            <PhotoStrip urls={photos} alt={venue.name} height="h-[60vh]" />
+          </div>
+        </dialog>
       )}
 
       {venue.blogLinks?.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
           {venue.blogLinks.map((link) => (
             <li key={link.id}>
-              <a href={link.url} {...external} className="text-primary underline">
+              <a href={link.url} {...mapPopup} className="text-primary underline">
                 {link.title}
               </a>
             </li>
