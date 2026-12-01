@@ -60,26 +60,28 @@ export default function VenueItem({ venue, region, detail, priceLabel }) {
       </div>
 
       {/* 화면 안 사진 팝업. <dialog>가 Esc 닫기·포커스 가두기를 해 준다. 바깥(어두운 곳)을 눌러도 닫힌다 */}
-      <dialog
-        ref={photoDialog}
-        aria-label={`${venue.name} 사진`}
-        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="m-auto w-[min(900px,95vw)] rounded-2xl p-0 backdrop:bg-black/60"
-      >
-        <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3">
-          <h2 className="truncate font-semibold">{venue.name} 사진</h2>
-          <button
-            type="button"
-            onClick={() => photoDialog.current.close()}
-            className="min-h-11 shrink-0 rounded-lg px-3 text-sm hover:bg-gray-100"
-          >
-            닫기
-          </button>
-        </div>
-        <div className="p-3">
-          <PhotoStrip urls={photos} alt={venue.name} height="h-[60vh]" />
-        </div>
-      </dialog>
+      {photos.length > 1 && (
+        <dialog
+          ref={photoDialog}
+          aria-label={`${venue.name} 사진`}
+          onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+          className="m-auto w-[min(900px,95vw)] rounded-2xl p-0 backdrop:bg-black/60"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3">
+            <h2 className="truncate font-semibold">{venue.name} 사진</h2>
+            <button
+              type="button"
+              onClick={() => photoDialog.current.close()}
+              className="min-h-11 shrink-0 rounded-lg px-3 text-sm hover:bg-gray-100"
+            >
+              닫기
+            </button>
+          </div>
+          <div className="p-3">
+            <PhotoStrip urls={photos} alt={venue.name} height="h-[60vh]" />
+          </div>
+        </dialog>
+      )}
 
       {venue.blogLinks?.length > 0 && (
         <ul className="mt-3 space-y-1 text-sm">
