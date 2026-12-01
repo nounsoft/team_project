@@ -186,13 +186,13 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 - `naverMapUrl(name, region)` → `https://map.naver.com/p/search/` + `encodeURIComponent(REGIONS[region] + ' ' + name)`
 - `kakaoMapUrl(name, region)` → `https://map.kakao.com/?q=` + 같은 검색어
 - `naverBlogUrl(name, region)` → `https://search.naver.com/search.naver?where=blog&query=` + 같은 검색어. 맛집·숙소마다 "블로그 후기 검색" 버튼. 블로그 글·사진을 우리 화면에 가져와 보여주지 않는다(링크만)
-- 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다. 단 **지도 링크**(네이버 지도·카카오맵·예약·길찾기)는 `mapPopup`(`openPopup`)으로 크기를 조절할 수 있는 팝업 창(처음 960×760, 화면 가운데)에 연다. 네이버 지도는 다른 사이트 안에 넣는 것을 막아 두어(`X-Frame-Options: DENY`) 화면 안 모달로는 열 수 없다. Ctrl·Shift·가운데 클릭이나 팝업 차단이면 원래대로 새 탭
+- 새 탭으로 열고 `rel="noopener noreferrer"`를 붙인다. 단 **지도 링크**(네이버 지도·카카오맵·예약·길찾기)와 맛집·숙소의 **블로그 후기 링크**("블로그 후기 검색", 관리자가 연결한 `blogLinks`)는 `mapPopup`(`openPopup`)으로 크기를 조절할 수 있는 팝업 창(처음 960×760, 화면 가운데)에 연다. 네이버 지도는 다른 사이트 안에 넣는 것을 막아 두어(`X-Frame-Options: DENY`) 화면 안 모달로는 열 수 없다. Ctrl·Shift·가운데 클릭이나 팝업 차단이면 원래대로 새 탭
 
 **표시**
 - 코드 값은 `constants/codes.js`로 한글로 바꿔 보여준다. 화면에 영문 코드가 보이면 버그다.
 - 금액: `formatWon(n)` → `"12,000원"`, `null`이면 `"정보 없음"`
 - 예상 비용은 두 줄로 나눠 보여준다: `"1인 약 2.7만~3.9만 원 (입장료 + 식사 3끼)"`, `"숙소 1박 8만~15만 원 (객실 요금)"`, 그 아래 `"교통비 제외 · 2026-12-01 기준"`. `cost.stay`가 `null`이면 숙소 줄 대신 "숙소 가격 정보 없음". `cost.missing`에 `fee`·`food`가 있으면 "입장료(또는 식사) 가격 정보가 없어 제외" 안내를 붙인다.
-- 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`), "블로그 후기 검색" 버튼(`naverBlogUrl`), 관리자가 연결한 `blogLinks`(제목 링크, 최대 3개).
+- 맛집·숙소 목록: `image`가 있으면 작은 사진(없으면 기본 이미지), `tel`이 있으면 전화 버튼(`telUrl`), "블로그 후기 검색" 버튼(`naverBlogUrl`), 관리자가 연결한 `blogLinks`(제목 링크, 최대 3개). 사진이 2장 이상이면 "사진 N장" 버튼으로 화면 안 사진 팝업(`<dialog>`, Esc·바깥 클릭으로 닫힘)을 연다.
 - 앨범의 주변 맛집·숙소(`PlaceLinkList`): 이름을 보여주고 `url`이 있으면 링크, 없으면 `naverBlogUrl(name, region)`으로 검색 링크. 앨범 폼에서는 "이름(필수) + 블로그·지도 주소(`url`, 선택, `https://`로 시작)" 입력 줄을 맛집 5개·숙소 3개까지 추가·삭제(도로명 주소 칸은 없음)
 - 앨범 폼: 우리 여행지에서 왔으면(`/places/:id/record`) 여행지를 고정해 보여주고, `/records/new`면 여행지 검색 또는 "목록에 없어요 → 이름·지역 직접 입력". 공개 여부 옆에 "공개하면 추천 글로 모두에게 보입니다" 안내
 - 여행지 상세·맛집·숙소 사진: `[image, ...images]`(null 제외)를 넘겨 보는 사진 목록으로 보여준다. TourAPI 사진은 자르거나 바꾸지 않는다(저작권 제3유형은 변경 금지).
