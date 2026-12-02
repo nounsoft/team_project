@@ -69,10 +69,21 @@ PR을 올리면 GitHub Actions가 위 검사와 백엔드 테스트·화면 빌�
 
 ## 주소
 
-| 대상 | 주소 |
-| --- | --- |
-| 화면 (시연) | https://team-project-silk.vercel.app — 11/30 배포. 서버가 생기기 전까지 가짜 응답(`VITE_USE_MOCK=true`)으로 동작(가짜 응답 전용 로그인 `demo@example.com` / `password1234`, 새로고침하면 앨범 변경이 사라짐). `team-project.vercel.app`은 다른 사람이 쓰고 있어 Vercel이 `-silk`를 붙였습니다 |
-| 화면 (PR 미리보기) | PR마다 Vercel이 만드는 `https://team-project-<해시>.vercel.app` 주소(PR 화면의 Vercel 체크·댓글에 표시) |
-| 서버 (개발) | (11/30 월 클라우드타입 배포 후 기입) |
-| 서버 (시연) | (12/2 수 배포 후 기입) |
-| 와이어프레임 (Figma) | (11/30 월 작성 후 기입) |
+| 대상 | 주소 | 연결된 서버·DB |
+| --- | --- | --- |
+| 화면 (시연) | https://team-project-silk.vercel.app (`team-project.vercel.app`은 다른 사람이 쓰고 있어 Vercel이 `-silk`를 붙였습니다) | 시연 서버 → `travel_prod` |
+| 화면 (PR 미리보기) | PR마다 Vercel이 만드는 `https://team-project-<해시>.vercel.app` 주소(PR 화면의 Vercel 체크·댓글에 표시) | 개발 서버 → `travel_dev` |
+| 서버 (개발 `travel-api-dev`) | https://port-0-travel-api-dev-mx3bk712a9380685.sel3.cloudtype.app | `travel_dev` |
+| 서버 (시연 `travel-api`) | https://port-0-travel-api-mx3bk712a9380685.sel3.cloudtype.app | `travel_prod` |
+| 와이어프레임 (Figma) | (작성 후 기입) | |
+
+- 서버 상태 확인: 각 서버 주소 뒤에 `/api/health`를 붙여 열면 `{"data":{"ok":true}}`가 나옵니다. 클라우드타입 무료 플랜은 하루 한 번 멈출 수 있으니 시연 직전에 확인합니다.
+- 클라우드타입은 자동 배포가 꺼져 있습니다. `backend/`를 고친 PR을 합친 뒤에는 콘솔에서 두 서비스 각각 "설정" 탭 맨 아래 "배포하기"를 누릅니다. 화면(Vercel)은 `main`에 합치면 자동으로 배포됩니다.
+
+### 시연·테스트 계정
+
+| 어디서 | 계정 | 비밀번호 |
+| --- | --- | --- |
+| 시연 화면(`travel_prod`) | 시연 계정 `demo1@demo.travel-guide.kr`(여행러버), `demo2@demo.travel-guide.kr`(주말여행) | 팀 비밀 메모(`DEMO_PASSWORD`) |
+| 시연 화면(`travel_prod`) | 관리자 계정 | 팀 비밀 메모 |
+| 내 컴퓨터 가짜 응답 모드(`VITE_USE_MOCK=true`) | `demo@example.com` | `password1234` (가짜 응답 전용. 새로고침하면 바꾼 내용이 사라집니다) |
