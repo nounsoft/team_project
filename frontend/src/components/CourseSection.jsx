@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { STAY_TYPES } from '../constants/codes.js';
-import { formatRange } from '../utils/format.js';
+import { formatEstimate, formatRange } from '../utils/format.js';
 
 // 맛집 가격은 1인, 숙소는 객실 요금. 한쪽만 있으면 남은 값으로(db/schema.md 3절 예상 비용과 같은 규칙)
 const range = (v) =>
@@ -129,10 +129,19 @@ export default function CourseSection({ data }) {
           </button>
         </div>
         <p className="font-semibold">
-          총 약 {formatRange(total)}
+          총 {formatEstimate(total, course.missing.length > 0)}
           <span className="block text-xs font-normal text-gray-500">
-            1인 {formatRange(course.perPerson)} × {people}명
-            {course.hasRoom ? ` + 객실 1개 ${formatRange(course.room)}` : ''} · 교통비 제외
+            {[
+              [
+                course.perPerson.max > 0 && `1인 ${formatRange(course.perPerson)} × ${people}명`,
+                course.hasRoom && `객실 1개 ${formatRange(course.room)}`,
+              ]
+                .filter(Boolean)
+                .join(' + '),
+              '교통비 제외',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </span>
         </p>
       </div>

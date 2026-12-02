@@ -18,4 +18,8 @@ const short = (n) =>
 export const formatRange = ({ min, max }) =>
   min === max ? `${short(min)} 원` : `${short(min)}~${short(max)} 원`;
 
+// 합이 0원인데 빠진 가격이 있으면 무료가 아니라 모르는 것
+export const formatEstimate = (range, hasMissing) =>
+  range.max > 0 ? `약 ${formatRange(range)}` : hasMissing ? '가격 정보 없음' : '무료';
+
 export const stars = (rating) => '★'.repeat(rating) + '☆'.repeat(5 - rating);

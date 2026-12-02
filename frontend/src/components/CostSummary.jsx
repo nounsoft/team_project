@@ -1,4 +1,4 @@
-import { formatRange } from '../utils/format.js';
+import { formatEstimate, formatRange } from '../utils/format.js';
 
 export default function CostSummary({ cost }) {
   const missing = [
@@ -8,7 +8,7 @@ export default function CostSummary({ cost }) {
   return (
     <div className="space-y-1 rounded-xl bg-gray-50 p-4">
       <p className="font-semibold">
-        1인 약 {formatRange(cost.perPerson)}{' '}
+        1인 {formatEstimate(cost.perPerson, missing.length > 0)}{' '}
         <span className="text-sm font-normal text-gray-500">(입장료 + 식사 3끼)</span>
       </p>
       {cost.stay ? (

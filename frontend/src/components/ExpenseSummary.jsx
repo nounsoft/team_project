@@ -1,7 +1,7 @@
 import { getPlace } from '../api/places.js';
 import { EXPENSE_CATEGORIES } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
-import { formatRange, formatWon } from '../utils/format.js';
+import { formatEstimate, formatRange, formatWon } from '../utils/format.js';
 
 // 내 앨범의 여행 경비(schema v8 expenses) + 우리 여행지면 사이트의 예상 비용과 나란히
 export default function ExpenseSummary({ record }) {
@@ -36,7 +36,11 @@ export default function ExpenseSummary({ record }) {
         </p>
         {cost && (
           <p className="text-xs text-gray-500">
-            사이트 예상: 1인 {formatRange(cost.perPerson)}
+            사이트 예상: 1인{' '}
+            {formatEstimate(
+              cost.perPerson,
+              cost.missing.some((m) => m !== 'stay'),
+            )}
             {cost.stay && ` + 숙소 1박 ${formatRange(cost.stay)}`} (교통비 제외)
           </p>
         )}
