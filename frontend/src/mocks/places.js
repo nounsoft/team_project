@@ -34,8 +34,15 @@ export async function getRecommendations({ age, purpose, companion, includeVisit
       return { place: p, ageOk, purposeOk, score };
     });
   const wished = wishedIds(user);
-  const summary = ({ place, score }) =>
-    toSummary(place, { score, visited: visited.has(place.id), wished: wished.has(place.id) });
+  // (api.md v6) 추천 결과에는 상세와 같은 cost를 붙인다
+  const summary = ({ place, score }) => ({
+    ...toSummary(place, { score, visited: visited.has(place.id), wished: wished.has(place.id) }),
+    cost: estimateCost(
+      place,
+      withDistance(db.restaurants, place.restaurantIds, place, 'restaurant'),
+      withDistance(db.stays, place.stayIds, place, 'stay'),
+    ),
+  });
 
   const items = scored
     .filter((s) => s.ageOk && s.purposeOk)
