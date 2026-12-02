@@ -57,12 +57,27 @@ router.get('/recommend', optionalAuth, validateRecommend, async (req, res) => {
     includeVisited === 'true',
   );
 
-  const summary = (place, score) =>
-    toPlaceSummary(place, {
+  // (api.md v6) 예산 필터용 cost. 결과에 나온 여행지의 맛집·숙소를 한 번에 읽어 상세와 같은 규칙으로 계산
+  const shown = [...items, ...similar].map(({ place }) => place);
+  const [restaurants, stays] = await Promise.all([
+    Restaurant.find({
+      _id: trusted({ $in: shown.flatMap((p) => p.restaurantIds ?? []) }),
+      isHidden: false,
+    }),
+    Stay.find({ _id: trusted({ $in: shown.flatMap((p) => p.stayIds ?? []) }), isHidden: false }),
+  ]);
+  const restById = new Map(restaurants.map((r) => [String(r._id), r]));
+  const stayById = new Map(stays.map((s) => [String(s._id), s]));
+  const pick = (ids, byId) => (ids ?? []).map((id) => byId.get(String(id))).filter(Boolean);
+
+  const summary = (place, score) => ({
+    ...toPlaceSummary(place, {
       score,
       visited: visited.has(String(place._id)),
       wished: wished.has(String(place._id)),
-    });
+    }),
+    cost: estimateCost(place, pick(place.restaurantIds, restById), pick(place.stayIds, stayById)),
+  });
 
   res.json({
     data: {
