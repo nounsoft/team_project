@@ -2,6 +2,7 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { requireAuth } from '../middleware/auth.js';
+import { authLimiter } from '../middleware/rateLimit.js';
 import { validateLogin, validateSignup } from '../middleware/validate.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/errors.js';
@@ -15,7 +16,8 @@ function signToken(user) {
   });
 }
 
-router.post('/signup', validateSignup, async (req, res) => {
+// 제한은 가입·로그인만. /me는 페이지마다 불려서 걸면 정상 사용자도 로그아웃처럼 보인다(api.md 429)
+router.post('/signup', authLimiter, validateSignup, async (req, res) => {
   const { email, password, nickname, ageGroup } = req.body;
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await User.create({
@@ -31,7 +33,7 @@ router.post('/signup', validateSignup, async (req, res) => {
   res.status(201).json({ data: { token, user: toUser(user) } });
 });
 
-router.post('/login', validateLogin, async (req, res) => {
+router.post('/login', authLimiter, validateLogin, async (req, res) => {
   const { email, password } = req.body;
   const user = await User.findOne({ email }).select('+passwordHash');
   // 이메일 없음·비밀번호 틀림 모두 같은 메시지

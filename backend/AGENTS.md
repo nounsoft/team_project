@@ -87,7 +87,7 @@ backend/
 2. `cors({ origin })`: `CLIENT_URL`을 쉼표로 나눈 목록에 있거나, `CLIENT_URL_PATTERN`(있을 때만) 정규식에 맞는 주소만 허용
 3. `express.json({ limit: '100kb' })`
 4. `app.set('trust proxy', 1)` (클라우드타입 프록시 뒤에서도 사용자 실제 IP로 로그인 시도 제한을 세기 위해)
-5. 라우터: `/api/health`, `/api/auth`(앞에 `authLimiter`), `/api/places`, `/api/records`, `/api/uploads`, `/api/admin`
+5. 라우터: `/api/health`, `/api/auth`(가입·로그인 라우트에만 `authLimiter`), `/api/places`, `/api/records`, `/api/uploads`, `/api/admin`
 6. `notFound` → `errorHandler` (항상 마지막)
 
 `connectDB()`: 서버가 켜질 때 `src/index.js`에서 한 번 연결한 뒤 `listen` 한다. 연결에 실패하면 로그를 남기고 프로세스를 끝내서(클라우드타입이 다시 띄움) 반쯤 켜진 서버가 되지 않게 한다. 테스트는 `app.js`의 순수 함수만 쓰므로 DB 연결이 필요 없다.
@@ -171,7 +171,7 @@ export async function connectDB() {
 - `toUser`는 `role`을 포함한다(화면이 관리자 메뉴를 보여 주는 데 씀)
 - `optionalAuth`: 토큰이 맞고 차단되지 않았으면 `req.user`, 아니면 `req.user = null`로 두고 계속 진행(오류 내지 않음). 화면은 로그인 "선택" API에도 토큰을 항상 붙인다.
 - 로그인 실패는 이메일이 없든 비밀번호가 틀리든 똑같이 `ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다')`
-- `authLimiter`: `/api/auth`에 15분당 IP별 20회. 초과 시 `TOO_MANY_REQUESTS`. (`trust proxy`가 있어야 사용자별 IP로 센다. 서버가 재시작되면 기록이 초기화되는 기본 방어용)
+- `authLimiter`: `POST /api/auth/signup`·`POST /api/auth/login`에만 15분당 IP별 20회(`GET /api/auth/me`는 페이지마다 불리므로 제외, `docs/api.md` 429). 초과 시 `TOO_MANY_REQUESTS`. (`trust proxy`가 있어야 사용자별 IP로 센다. 서버가 재시작되면 기록이 초기화되는 기본 방어용)
 
 `utils/errors.js`:
 ```js

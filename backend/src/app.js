@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
-import { authLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFound } from './utils/errors.js';
 import authRoutes from './routes/auth.js';
 import placesRoutes from './routes/places.js';
@@ -44,7 +43,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ data: { ok: true } });
 });
 
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/places', placesRoutes);
 app.use('/api/records', recordsRoutes);
 app.use('/api/uploads', uploadsRoutes);

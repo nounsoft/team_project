@@ -5,7 +5,7 @@ function handler(_req, _res, next) {
   next(new ApiError(429, 'TOO_MANY_REQUESTS', '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요'));
 }
 
-/** /api/auth — 15분당 IP별 20회 */
+/** 가입·로그인(POST /api/auth/signup·login) — 15분당 IP별 20회 */
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
