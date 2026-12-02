@@ -23,8 +23,7 @@ function budgetOf(cost) {
 function PlaceSearch() {
   const [q, setQ] = useState('');
   const [state, setState] = useState({ loading: false, items: null, error: null });
-  async function submit(e) {
-    e.preventDefault();
+  async function run() {
     const text = q.trim();
     if (!text) return;
     setState({ loading: true, items: null, error: null });
@@ -34,6 +33,10 @@ function PlaceSearch() {
     } catch (err) {
       setState({ loading: false, items: null, error: err });
     }
+  }
+  function submit(e) {
+    e.preventDefault();
+    run();
   }
   return (
     <section className="space-y-2 rounded-xl border border-gray-200 bg-white p-4">
@@ -54,7 +57,7 @@ function PlaceSearch() {
         </button>
       </form>
       {state.loading && <Loading />}
-      {state.error && <ErrorMessage message={errorMessage(state.error)} />}
+      {state.error && <ErrorMessage message={errorMessage(state.error)} onRetry={run} />}
       {state.items &&
         (state.items.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
@@ -151,8 +154,9 @@ export default function ResultPage() {
     () => (ready ? getRecommendations(query) : Promise.resolve(null)),
     [apiKey, isLoggedIn],
   );
-  const region = params.get('region') ?? '';
-  const budget = params.get('budget') ?? '';
+  // 주소에 직접 넣은 잘못된 값은 '전체'로 본다
+  const region = REGIONS[params.get('region')] ? params.get('region') : '';
+  const budget = BUDGETS[params.get('budget')] ? params.get('budget') : '';
   function setFilters(changes) {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(changes)) {
