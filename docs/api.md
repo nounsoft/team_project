@@ -152,7 +152,7 @@
 ```
 - `items`·`similar`를 만드는 규칙은 `db/schema.md` "3. 계산 규칙"
 - 로그인하지 않았으면 모든 `visited`·`wished`는 `false`(v5: `wished`는 내가 찜한 여행지)
-- (v6) `items`·`similar`의 각 항목에는 PlaceSummary 필드에 더해 `cost`가 있다. 여행지 상세(`GET /api/places/:id`)의 `cost`와 같은 값·형식(`perPerson`·`stay`·`missing`·`priceDate`, 숨긴 맛집·숙소 제외, 계산 규칙은 `db/schema.md` "3. 계산 규칙"). 다른 API의 PlaceSummary(검색·찜·`nearby`)에는 없다
+- (v6) `items`·`similar`의 각 항목에는 PlaceSummary 필드에 더해 `cost`가 있다. 여행지 상세(`GET /api/places/:id`)의 `cost`와 같은 값·형식(`perPerson`·`stay`·`missing`·`priceDate`, 숨긴 맛집·숙소 제외, 계산 규칙은 `db/schema.md` "3. 계산 규칙"). 다른 API의 PlaceSummary(찜·`nearby`)에는 없다
 - (v6) 화면의 예산 필터는 서버에 보내지 않고 화면에서 거른다. 1인 1박 예산 = `perPerson.min` + `stay.min` ÷ 2(2인 1실로 가정, 원 단위 버림). 구간은 10만 원 이하 / 10만 원 초과 30만 원 이하 / 30만 원 초과. `missing`에 `"food"`나 `"stay"`가 있으면 예산을 알 수 없으므로 예산 구간을 고르면 빠진다(입장료만 빠졌으면 0으로 계산한 값을 쓴다)
 실패: 400 `VALIDATION_ERROR`
 
