@@ -323,8 +323,9 @@ router.get('/records', async (req, res) => {
   if (req.query.hidden === 'true') filter.isHiddenByAdmin = true;
   else filter.isHiddenByAdmin = false;
 
+  // 같은 시각에 만든 글이 페이지마다 겹치거나 빠지지 않게 _id로 순서를 고정
   const docs = await Record.find(filter)
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .skip((page - 1) * 20)
     .limit(21);
   const hasMore = docs.length > 20;

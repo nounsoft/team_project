@@ -52,8 +52,9 @@ router.get('/public', optionalAuth, validatePublicRecords, async (req, res) => {
   const filter = { isPublic: true, isHiddenByAdmin: false };
   if (req.query.region) filter.region = req.query.region;
 
+  // 같은 시각에 만든 글(시연 데이터 등)이 페이지마다 겹치거나 빠지지 않게 _id로 순서를 고정
   const candidates = await Record.find(filter)
-    .sort({ createdAt: -1 })
+    .sort({ createdAt: -1, _id: -1 })
     .limit(page * PAGE_SIZE + 1);
 
   const userIds = [...new Set(candidates.map((r) => String(r.userId)))];
