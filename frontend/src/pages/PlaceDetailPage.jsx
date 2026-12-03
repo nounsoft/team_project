@@ -97,7 +97,7 @@ export default function PlaceDetailPage({ placeId }) {
   return (
     <article className="space-y-8">
       {mapFor === id && markers.length > 0 && (
-        <MapModal title={place.name} markers={markers} onClose={closeMap} />
+        <MapModal title={`${place.name} 주변`} markers={markers} onClose={closeMap} />
       )}
       <PhotoStrip urls={[place.image, ...place.images]} alt={place.name} />
 

@@ -10,6 +10,7 @@ import PhotoStrip from '../components/PhotoStrip.jsx';
 import PlaceLinkList from '../components/PlaceLinkList.jsx';
 import RecordActions from '../components/RecordActions.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
+import ShareButton from '../components/ShareButton.jsx';
 import { REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
 import { useAuth } from '../hooks/useAuth.js';
@@ -96,6 +97,13 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
               record={record}
               onChanged={setChanged}
               onDeleted={onDeleted ?? (() => navigate('/mypage', { replace: true }))}
+            />
+          )}
+          {/* 남이 볼 수 있는 추천 글일 때만(비공개 앨범 주소는 남에게 404) */}
+          {(!isMine || (record.isPublic && !record.isHiddenByAdmin)) && (
+            <ShareButton
+              path={`/records/${record.id}`}
+              title={`${record.title || record.placeName} · 발자국`}
             />
           )}
         </header>

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import { errorMessage } from '../api/client.js';
-import { getRecommendations, searchPlaces } from '../api/places.js';
+import { getPlace, getRecommendations, searchPlaces } from '../api/places.js';
 import ChoiceGroup from '../components/ChoiceGroup.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import Loading from '../components/Loading.jsx';
+import MapModal from '../components/MapModal.jsx';
 import PlaceCard from '../components/PlaceCard.jsx';
 import { AGE_GROUPS, COMPANIONS, PURPOSES, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
@@ -92,6 +93,49 @@ function Grid({ places, query }) {
   );
 }
 
+// 결과 여행지를 한 지도에. 추천 응답에는 좌표가 없어 누를 때만 상세(getPlace)로 좌표를 받는다
+function ResultMapButton({ places }) {
+  const [markers, setMarkers] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const close = useCallback(() => setMarkers(null), []);
+
+  async function open() {
+    setLoading(true);
+    setError('');
+    const results = await Promise.allSettled(places.map((p) => getPlace(p.id)));
+    const found = results
+      .filter((r) => r.status === 'fulfilled')
+      .map((r) => r.value.place)
+      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
+      .map((p) => ({ kind: 'place', id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+    setLoading(false);
+    if (found.length) setMarkers(found);
+    else setError('지도에 표시할 위치 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요');
+  }
+
+  return (
+    <div className="space-y-1">
+      <button
+        type="button"
+        onClick={open}
+        disabled={loading}
+        className="inline-flex min-h-11 items-center rounded-lg border border-gray-300 bg-white px-4 text-sm hover:bg-gray-50 disabled:opacity-50"
+      >
+        {loading ? '지도 불러오는 중…' : `지도로 보기 (${places.length}곳)`}
+      </button>
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+      {markers && (
+        <MapModal title={`추천 여행지 ${markers.length}곳`} markers={markers} onClose={close} />
+      )}
+    </div>
+  );
+}
+
 function Results({ data, region, budget, query, onClear }) {
   const inRegion = (p) => !region || p.region === region;
   const keep = (p) => inRegion(p) && (!budget || budgetOf(p.cost) === budget);
@@ -104,6 +148,7 @@ function Results({ data, region, budget, query, onClear }) {
   const filtered = Boolean(region || budget);
   return (
     <>
+      {items.length + similar.length > 0 && <ResultMapButton places={[...items, ...similar]} />}
       {filtered && (
         <p className="text-sm text-gray-600">
           {items.length + similar.length}곳
