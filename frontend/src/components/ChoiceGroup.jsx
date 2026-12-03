@@ -28,9 +28,7 @@ export default function ChoiceGroup({
         {step && (
           <span
             aria-hidden="true"
-            className={`grid size-6 place-items-center rounded-full text-xs ${
-              required ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'
-            }`}
+            className="grid size-6 place-items-center rounded-full bg-primary text-xs text-white"
           >
             {step}
           </span>
