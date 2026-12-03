@@ -93,25 +93,34 @@ function Grid({ places, query }) {
   );
 }
 
-// 결과 여행지를 한 지도에. 추천 응답에는 좌표가 없어 누를 때만 상세(getPlace)로 좌표를 받는다
+// 결과 여행지를 한 지도에. 추천 응답에는 좌표가 없어 누를 때만 상세(getPlace)로 좌표를 받는다.
+// 필터가 바뀌면 부모가 key로 새로 만들어 앞 목록의 늦은 응답·오류 문구가 남지 않는다
 function ResultMapButton({ places }) {
-  const [markers, setMarkers] = useState(null);
+  const [markers, setMarkers] = useState(null); // 한 번 받은 좌표는 다시 열 때 그대로 쓴다
+  const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const close = useCallback(() => setMarkers(null), []);
+  const close = useCallback(() => setShow(false), []);
 
   async function open() {
+    if (markers) return setShow(true);
     setLoading(true);
     setError('');
-    const results = await Promise.allSettled(places.map((p) => getPlace(p.id)));
-    const found = results
-      .filter((r) => r.status === 'fulfilled')
-      .map((r) => r.value.place)
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
-      .map((p) => ({ kind: 'place', id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
-    setLoading(false);
-    if (found.length) setMarkers(found);
-    else setError('지도에 표시할 위치 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요');
+    try {
+      const results = await Promise.allSettled(places.map((p) => getPlace(p.id)));
+      const found = results
+        .map((r) => (r.status === 'fulfilled' ? r.value?.place : null))
+        .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+        .map((p) => ({ kind: 'place', id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+      if (found.length) {
+        setMarkers(found);
+        setShow(true);
+      } else {
+        setError('지도에 표시할 위치 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요');
+      }
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -129,7 +138,7 @@ function ResultMapButton({ places }) {
           {error}
         </p>
       )}
-      {markers && (
+      {show && markers && (
         <MapModal title={`추천 여행지 ${markers.length}곳`} markers={markers} onClose={close} />
       )}
     </div>
@@ -148,7 +157,12 @@ function Results({ data, region, budget, query, onClear }) {
   const filtered = Boolean(region || budget);
   return (
     <>
-      {items.length + similar.length > 0 && <ResultMapButton places={[...items, ...similar]} />}
+      {items.length + similar.length > 0 && (
+        <ResultMapButton
+          key={[...items, ...similar].map((p) => p.id).join()}
+          places={[...items, ...similar]}
+        />
+      )}
       {filtered && (
         <p className="text-sm text-gray-600">
           {items.length + similar.length}곳

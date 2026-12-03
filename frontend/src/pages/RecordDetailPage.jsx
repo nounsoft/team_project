@@ -99,9 +99,10 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
               onDeleted={onDeleted ?? (() => navigate('/mypage', { replace: true }))}
             />
           )}
-          {/* 남이 볼 수 있는 추천 글일 때만(비공개 앨범 주소는 남에게 404) */}
-          {(!isMine || (record.isPublic && !record.isHiddenByAdmin)) && (
+          {/* 남이 볼 수 있는 추천 글일 때만(비공개·숨긴 앨범 주소는 남에게 404). 남의 글(Review)에는 isPublic이 없다 */}
+          {record.isPublic !== false && !record.isHiddenByAdmin && (
             <ShareButton
+              key={record.id}
               path={`/records/${record.id}`}
               title={`${record.title || record.placeName} · 발자국`}
             />
