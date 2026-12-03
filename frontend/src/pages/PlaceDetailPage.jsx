@@ -51,8 +51,10 @@ function Section({ title, children }) {
   );
 }
 
-export default function PlaceDetailPage() {
-  const { id } = useParams();
+// placeId를 주면 마이페이지 팝업 안에서 쓰는 것(주소 대신 props)
+export default function PlaceDetailPage({ placeId }) {
+  const route = useParams();
+  const id = placeId ?? route.id;
   const [params] = useSearchParams();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getPlace(id), [id, isLoggedIn]);
@@ -70,7 +72,8 @@ export default function PlaceDetailPage() {
         : [],
     [data],
   );
-  useTitle(data?.place.name);
+  // 팝업에서는 탭 제목을 마이페이지 그대로 둔다
+  useTitle(placeId ? '내 여행 앨범' : data?.place.name);
 
   if (loading) return <Loading />;
   if (error) {
