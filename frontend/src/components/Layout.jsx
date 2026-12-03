@@ -3,7 +3,7 @@ import { useAuth } from '../hooks/useAuth.js';
 import Logo from './Logo.jsx';
 
 const navClass = ({ isActive }) =>
-  `flex min-h-11 items-center px-2 md:px-3 ${isActive ? 'text-primary font-semibold' : 'text-gray-700'}`;
+  `flex min-h-11 items-center px-2 whitespace-nowrap md:px-3 ${isActive ? 'text-primary font-semibold' : 'text-gray-700'}`;
 
 export default function Layout() {
   const { user, loading, logout } = useAuth();
@@ -12,11 +12,14 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip font-sans text-gray-900">
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
-        <div className={`mx-auto flex ${width} items-center justify-between gap-2 px-4`}>
+        <div
+          className={`mx-auto flex ${width} flex-wrap items-center justify-between gap-x-2 px-4`}
+        >
           <Link to="/" className="flex min-h-11 shrink-0 items-center" aria-label="발자국 홈">
             <Logo />
           </Link>
-          <nav className="flex text-sm md:text-base">
+          {/* 관리자(메뉴 4개)는 폰에서 한 줄에 안 들어가 글자가 꺾이지 않게 메뉴 줄을 통째로 아래로 내린다 */}
+          <nav className="ml-auto flex text-sm md:text-base">
             <NavLink to="/stories" className={navClass}>
               추천 글
             </NavLink>
