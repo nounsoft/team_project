@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 // 화면 안 지도 팝업: 여행지·맛집·숙소 위치를 한 지도에. 지도 키가 필요 없는 OpenStreetMap 타일을 직접 깐다(패키지 없음).
 // shortcut: OSM 공개 타일은 소량 사용만 허용. 사용자가 많아지면 카카오 지도 SDK(VITE_KAKAO_MAP_KEY)로 바꾼다
@@ -70,14 +71,31 @@ export default function MapModal({ title, markers, onClose }) {
     return () => ro.disconnect();
   }, [markers]);
 
-  function zoom(delta) {
+  // (ax, ay): 확대·축소해도 제자리에 두는 점의 화면 가운데 기준 위치. 버튼은 가운데, 휠은 마우스 위치
+  function zoom(delta, ax = 0, ay = 0) {
     setView((v) => {
       if (!v) return v; // 첫 크기를 재기 전
       const z = Math.min(MAX_Z, Math.max(MIN_Z, v.z + delta));
       const k = 2 ** (z - v.z);
-      return { z, x: v.x * k, y: v.y * k };
+      return { z, x: (v.x + ax) * k - ax, y: (v.y + ay) * k - ay };
     });
   }
+
+  // 마우스 휠로 확대·축소. React onWheel은 passive라 뒤 페이지 스크롤을 막지 못해 직접 붙인다
+  useEffect(() => {
+    const el = box.current;
+    let sum = 0; // 터치패드는 조금씩 여러 번 오므로 한 칸(100)만큼 모이면 한 단계
+    const onWheel = (e) => {
+      e.preventDefault();
+      sum += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+      if (Math.abs(sum) < 100) return;
+      const r = el.getBoundingClientRect();
+      zoom(sum < 0 ? 1 : -1, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+      sum = 0;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const tiles = [];
   const pins = [];
@@ -130,7 +148,7 @@ export default function MapModal({ title, markers, onClose }) {
           ref={box}
           className="relative flex-1 cursor-grab touch-none overflow-hidden bg-gray-100 select-none active:cursor-grabbing"
           onPointerDown={(e) => {
-            if (e.target.closest('button')) return; // 확대·축소 버튼은 끌기에서 뺀다
+            if (e.target.closest('button, a')) return; // 확대·축소 버튼·핀 링크는 끌기에서 뺀다(잡으면 클릭이 안 감)
             drag.current = { x: e.clientX, y: e.clientY };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
@@ -154,20 +172,27 @@ export default function MapModal({ title, markers, onClose }) {
               style={{ left: t.x, top: t.y, width: TILE, height: TILE }}
             />
           ))}
-          {pins.map((p) => (
-            <div
-              key={`${p.kind}-${p.id}`}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center"
-              style={{ left: p.x, top: p.y, zIndex: p.kind === 'place' ? 2 : 1 }}
-            >
-              <span
-                className={`size-4 rounded-full border-2 border-white shadow ${KIND[p.kind].dot}`}
-              />
-              <span className="mt-0.5 rounded bg-white/90 px-1 text-xs whitespace-nowrap shadow-sm">
-                {p.name}
-              </span>
-            </div>
-          ))}
+          {pins.map((p) => {
+            // href가 있는 핀(추천 결과의 여행지)은 누르면 그 여행지 상세로 간다
+            const Pin = p.href ? Link : 'div';
+            return (
+              <Pin
+                key={`${p.kind}-${p.id}`}
+                {...(p.href && { to: p.href, draggable: false })}
+                className={`group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center p-1 ${p.href ? 'cursor-pointer' : ''}`}
+                style={{ left: p.x, top: p.y, zIndex: p.kind === 'place' ? 2 : 1 }}
+              >
+                <span
+                  className={`size-4 rounded-full border-2 border-white shadow ${KIND[p.kind].dot} ${p.href ? 'group-hover:scale-125' : ''}`}
+                />
+                <span
+                  className={`mt-0.5 rounded bg-white/90 px-1 text-xs whitespace-nowrap shadow-sm ${p.href ? 'group-hover:text-primary group-hover:underline' : ''}`}
+                >
+                  {p.name}
+                </span>
+              </Pin>
+            );
+          })}
           <div className="absolute top-2 right-2 z-10 flex flex-col gap-1">
             {[
               [1, '+', '확대'],
@@ -196,7 +221,11 @@ export default function MapModal({ title, markers, onClose }) {
                   {k.label}
                 </span>
               ))}
-            <span className="text-gray-400">끌어서 이동 · 오른쪽 아래 모서리로 크기 조절</span>
+            <span className="text-gray-400">
+              끌어서 이동 · 휠로 확대·축소
+              {markers.some((m) => m.href) && ' · 핀을 누르면 여행지 정보'} · 오른쪽 아래 모서리로
+              크기 조절
+            </span>
           </span>
           <a
             href="https://www.openstreetmap.org/copyright"

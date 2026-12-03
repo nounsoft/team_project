@@ -111,7 +111,14 @@ function ResultMapButton({ places }) {
       const found = results
         .map((r) => (r.status === 'fulfilled' ? r.value?.place : null))
         .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng))
-        .map((p) => ({ kind: 'place', id: p.id, name: p.name, lat: p.lat, lng: p.lng }));
+        .map((p) => ({
+          kind: 'place',
+          id: p.id,
+          name: p.name,
+          lat: p.lat,
+          lng: p.lng,
+          href: `/places/${p.id}`,
+        }));
       if (found.length) {
         setMarkers(found);
         setShow(true);

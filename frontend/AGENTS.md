@@ -96,7 +96,7 @@ frontend/
     │   ├── ReviewList.jsx    props: reviews(추천 글 카드 목록)
     │   ├── PlaceLinkList.jsx props: items(`{ name, url }[]`) 앨범의 주변 맛집·숙소
     │   ├── Logo.jsx          헤더 로고(폴짝 뛰는 여자아이 + 사람 발자국 + "발자국", 글자는 Jua). PawIcon(발바닥 하나, 발자국 지도·배지용)도 내보냄
-    │   ├── MapModal.jsx      상세 "지도에서 보기": 여행지·맛집·숙소 위치를 화면 안 팝업 지도에(크기 조절 resize, 끌어서 이동, 확대·축소, Esc 닫기). OpenStreetMap 타일을 직접 깔고 출처 표시(키·패키지 없음)
+    │   ├── MapModal.jsx      상세 "지도에서 보기"·추천 결과 "지도로 보기": 여행지·맛집·숙소 위치를 화면 안 팝업 지도에(크기 조절 resize, 끌어서 이동, 버튼·마우스 휠 확대·축소, Esc 닫기). marker에 href가 있으면(추천 결과) 핀을 눌러 그 여행지 상세로. OpenStreetMap 타일을 직접 깔고 출처 표시(키·패키지 없음)
     │   ├── CourseSection.jsx 상세의 "1박 2일 추천 코스"(점심·여행지·저녁·숙소 / 아침·함께 가볼 곳, 인원수별 총액). 상세 API 데이터로 화면에서 계산(API 추가 없음)
     │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장, 도장 칸을 누르면 그 지역 앨범 팝업) + FootprintBadges(발자국 배지 6개). 내 앨범의 region으로 화면에서 계산(API 추가 없음)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
