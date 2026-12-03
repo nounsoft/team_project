@@ -13,6 +13,7 @@
 | v4 | 2026-11-29 | schema.md v5 반영: Record를 여행 앨범으로(`placeId` 선택, `placeName`·`region`·`title`·`restaurants`·`stays`, 사진 20장), 공개 앨범 = 추천 글(`GET /api/records/public`, `GET /api/records/:id`), Review에 앨범 필드. `/api/posts`·`/api/blog-links`(회원 제안)·업로드 서명 `kind` 없앰, 블로그 링크는 관리자 API만 | DB 담당·팀장(팀원 합류 전) |
 | v5 | 2026-12-01 | schema.md v8 반영(추가만): 찜 — PlaceSummary·여행지 상세에 `wished`, `GET /api/wishes`·`PUT`·`DELETE /api/wishes/:placeId`(5절) / 앨범 경비 `expenses` 받기(POST·PUT 검증) / 여행지 상세에 혼잡도 예측 `crowd` | DB 담당·팀장 작성 |
 | v6 | 2026-12-02 | 필드 추가만: 추천(`GET /api/places/recommend`)의 `items`·`similar` 항목에 `cost`(여행지 상세 `cost`와 같은 형식). 화면의 예산 필터용(예산 구간 계산은 화면 몫, 3절 추천 설명) | 팀장 작성, 백엔드 담당 확인 요청 |
+| v7 | 2026-12-03 | 필드 추가만: 추천(`GET /api/places/recommend`)의 `items`·`similar` 항목에 `lat`·`lng`(여행지 상세 `place.lat`·`lng`와 같은 값). 추천 결과 지도용(지금은 화면이 여행지마다 상세를 따로 불러 48곳에 약 17초) | 팀장 작성, 백엔드 담당 확인 요청 |
 
 - 계약 변경 PR마다 이 표에 한 줄을 추가하고 버전을 올린다(v1 → v2). 11/30(월) 코딩 시작 뒤에는 필드 추가만 가능하다.
 - AI 도구는 작업을 시작할 때 이 표의 마지막 버전을 확인하고, PR 설명에 "기준: api.md vN"을 적는다.
@@ -148,12 +149,13 @@
 예: `/api/places/recommend?age=20s&purpose=photo&companion=couple`
 응답 200:
 ```json
-{ "data": { "items": [ { "...": "PlaceSummary", "cost": { "...": "여행지 상세의 cost와 같은 형식" } } ], "similar": [ { "...": "PlaceSummary", "cost": { "...": "같음" } } ] } }
+{ "data": { "items": [ { "...": "PlaceSummary", "cost": { "...": "여행지 상세의 cost와 같은 형식" }, "lat": 37.7519, "lng": 128.8761 } ], "similar": [ { "...": "PlaceSummary", "cost": { "...": "같음" }, "lat": 35.1587, "lng": 129.1604 } ] } }
 ```
 - `items`·`similar`를 만드는 규칙은 `db/schema.md` "3. 계산 규칙"
 - 로그인하지 않았으면 모든 `visited`·`wished`는 `false`(v5: `wished`는 내가 찜한 여행지)
 - (v6) `items`·`similar`의 각 항목에는 PlaceSummary 필드에 더해 `cost`가 있다. 여행지 상세(`GET /api/places/:id`)의 `cost`와 같은 값·형식(`perPerson`·`stay`·`missing`·`priceDate`, 숨긴 맛집·숙소 제외, 계산 규칙은 `db/schema.md` "3. 계산 규칙"). 다른 API의 PlaceSummary(찜·`nearby`)에는 없다
 - (v6) 화면의 예산 필터는 서버에 보내지 않고 화면에서 거른다. 1인 1박 예산 = `perPerson.min` + `stay.min` ÷ 2(2인 1실로 가정, 원 단위 버림). 구간은 10만 원 이하 / 10만 원 초과 30만 원 이하 / 30만 원 초과. `missing`에 `"food"`나 `"stay"`가 있으면 예산을 알 수 없으므로 예산 구간을 고르면 빠진다(입장료만 빠졌으면 0으로 계산한 값을 쓴다)
+- (v7) `items`·`similar`의 각 항목에는 `lat`·`lng`(숫자, 여행지 상세 `place.lat`·`lng`와 같은 값)도 있다. 화면의 "지도로 보기"용. 다른 API의 PlaceSummary(찜·`nearby`)에는 없다
 실패: 400 `VALIDATION_ERROR`
 
 ### GET /api/places/:id
