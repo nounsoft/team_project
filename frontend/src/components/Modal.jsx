@@ -15,7 +15,8 @@ export default function Modal({ title, onClose, onBack, onClickCapture, scrollKe
     <dialog
       ref={ref}
       aria-label={title}
-      onClose={onClose}
+      // 안쪽 사진 창(<dialog>)이 닫힐 때의 close도 React가 여기로 올려 보내므로, 이 창이 닫힐 때만
+      onClose={(e) => e.target === e.currentTarget && onClose?.()}
       onClick={(e) => e.target === e.currentTarget && ref.current.close()}
       onClickCapture={onClickCapture}
       className="m-auto max-h-[90vh] w-[min(64rem,95vw)] overflow-y-auto rounded-2xl p-0 backdrop:bg-black/60"
