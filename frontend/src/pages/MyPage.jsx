@@ -162,7 +162,16 @@ export default function MyPage() {
   const [records, setRecords] = useState(null);
   if (data && data.items !== records) setRecords(data.items);
   const [panel, setPanel] = useState(''); // 'wish' | 'badge'
-  const [openId, setOpenId] = useState(null);
+  // 팝업으로 연 화면 주소(/records/:id 또는 /places/:id)
+  const [popup, setPopup] = useState(null);
+  const openRecord = (id) => setPopup(`/records/${id}`);
+  // "가고 싶은 곳" 카드의 여행지 링크도 페이지를 옮기지 않고 팝업으로 연다(Ctrl·가운데 클릭은 새 탭)
+  function openWishPlace(e) {
+    const a = e.target.closest('a[href^="/places/"]');
+    if (!a || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setPopup(new URL(a.href).pathname);
+  }
   const [popRegion, setPopRegion] = useState('');
   const tab = (name) =>
     `min-h-11 rounded-lg px-3 text-lg font-semibold ${panel === name ? 'bg-primary/10 text-primary' : 'hover:bg-gray-100'}`;
@@ -216,7 +225,10 @@ export default function MyPage() {
                 </p>
               )}
               {wishes.data && wishes.data.items.length > 0 && (
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                <ul
+                  className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1"
+                  onClickCapture={openWishPlace}
+                >
                   {wishes.data.items.map((p) => (
                     <li key={p.id}>
                       <PlaceCard place={p} onWishChange={wishes.reload} />
@@ -240,29 +252,34 @@ export default function MyPage() {
             아직 앨범이 없습니다. 다녀온 여행지를 앨범으로 남겨 보세요.
           </p>
         )}
-        {records && records.length > 0 && <AlbumShelf records={records} onOpen={setOpenId} />}
+        {records && records.length > 0 && <AlbumShelf records={records} onOpen={openRecord} />}
       </section>
 
       {popRegion && records && (
         <Modal title={`${REGIONS[popRegion]} 앨범`} onClose={() => setPopRegion('')}>
           <AlbumGrid
             records={records.filter((r) => r.region === popRegion)}
-            onOpen={setOpenId}
+            onOpen={openRecord}
             className="p-4"
           />
         </Modal>
       )}
-      {openId && (
+      {popup && (
         <PagePopup
-          start={`/records/${openId}`}
-          onChanged={reload}
+          key={popup}
+          start={popup}
+          onChanged={() => {
+            reload();
+            wishes.reload();
+          }}
           onClose={() => {
-            setOpenId(null);
-            reload(); // 팝업 안에서 고쳤을 수 있다
+            setPopup(null);
+            reload(); // 팝업 안에서 고쳤거나 찜을 바꿨을 수 있다
+            wishes.reload();
           }}
           onDeleted={() => {
             // 지운 앨범이 지역 팝업 목록에 남아 보이지 않게 지역 팝업도 닫는다
-            setOpenId(null);
+            setPopup(null);
             setPopRegion('');
             reload();
           }}
