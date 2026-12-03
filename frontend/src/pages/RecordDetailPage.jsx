@@ -19,12 +19,15 @@ import { thumbUrl } from '../utils/image.js';
 
 const tilts = ['-rotate-3', 'rotate-2 md:translate-y-3', '-rotate-1', 'rotate-1'];
 
-export default function RecordDetailPage() {
-  const { id } = useParams();
+// recordId를 주면 마이페이지 팝업 안에서 쓰는 것(주소 대신 props, 삭제 뒤 onDeleted)
+export default function RecordDetailPage({ recordId, onDeleted }) {
+  const params = useParams();
+  const id = recordId ?? params.id;
   const navigate = useNavigate();
   const { isLoggedIn } = useAuth();
   const { loading, data, error, reload } = useApi(() => getRecord(id), [id, isLoggedIn]);
-  useTitle(data && (data.record.title || data.record.placeName));
+  // 팝업에서는 탭 제목을 마이페이지 그대로 둔다
+  useTitle(recordId ? '내 여행 앨범' : data && (data.record.title || data.record.placeName));
   // 공개 전환 직후 바뀐 앨범을 바로 보여준다(다시 불러오기 전까지)
   const [changed, setChanged] = useState(null);
   const photoDialog = useRef(null);
@@ -55,7 +58,7 @@ export default function RecordDetailPage() {
   const todo = fills.filter((f) => !f.done);
 
   return (
-    <div className="mx-[calc(50%-50vw)] -my-6 bg-stone-100 pb-12">
+    <div className={`bg-stone-100 ${recordId ? 'pb-8' : 'mx-[calc(50%-50vw)] -my-6 pb-12'}`}>
       <section className="relative flex min-h-56 items-end overflow-hidden bg-slate-700 md:min-h-80">
         {photos.length > 0 ? (
           <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
@@ -92,7 +95,7 @@ export default function RecordDetailPage() {
             <RecordActions
               record={record}
               onChanged={setChanged}
-              onDeleted={() => navigate('/mypage', { replace: true })}
+              onDeleted={onDeleted ?? (() => navigate('/mypage', { replace: true }))}
             />
           )}
         </header>
