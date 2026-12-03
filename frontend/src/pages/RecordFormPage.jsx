@@ -267,7 +267,7 @@ function validate(form) {
   return '';
 }
 
-function RecordForm({ initial, fixedPlace, recordId }) {
+function RecordForm({ initial, fixedPlace, recordId, onSaved }) {
   const navigate = useNavigate();
   const [form, setForm] = useState(initial);
   const [error, setError] = useState('');
@@ -302,9 +302,12 @@ function RecordForm({ initial, fixedPlace, recordId }) {
     setSaving(true);
     try {
       const { record } = recordId ? await updateRecord(recordId, body) : await createRecord(body);
-      navigate(fixedPlace ? `/places/${fixedPlace.id}` : `/records/${record.id}`, {
-        replace: true,
-      });
+      if (onSaved) onSaved(record);
+      else {
+        navigate(fixedPlace ? `/places/${fixedPlace.id}` : `/records/${record.id}`, {
+          replace: true,
+        });
+      }
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -451,9 +454,12 @@ const EMPTY = {
 };
 
 // 주소에 따라 세 가지: /places/:id/record(여행지 고정), /records/new, /records/:recordId/edit
-export default function RecordFormPage() {
-  const { id: placeId, recordId } = useParams();
-  useTitle(recordId ? '앨범 수정' : '여행 앨범 만들기');
+// 마이페이지 팝업에서는 주소 대신 props로 받고, 저장하면 onSaved(record)
+export default function RecordFormPage(props) {
+  const params = useParams();
+  const placeId = props.onSaved ? props.placeId : params.id;
+  const recordId = props.onSaved ? props.recordId : params.recordId;
+  useTitle(props.onSaved ? '내 여행 앨범' : recordId ? '앨범 수정' : '여행 앨범 만들기');
   const { loading, data, error, reload } = useApi(async () => {
     if (placeId) {
       const { place } = await getPlace(placeId);
@@ -494,6 +500,7 @@ export default function RecordFormPage() {
       initial={data.initial}
       fixedPlace={data.fixedPlace}
       recordId={recordId}
+      onSaved={props.onSaved}
     />
   );
 }

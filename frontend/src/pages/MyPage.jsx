@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { errorMessage } from '../api/client.js';
 import { getMyRecords } from '../api/records.js';
@@ -7,6 +7,8 @@ import ErrorMessage from '../components/ErrorMessage.jsx';
 import FootprintMap, { FootprintBadges } from '../components/FootprintMap.jsx';
 import PlaceCard from '../components/PlaceCard.jsx';
 import Loading from '../components/Loading.jsx';
+import Modal from '../components/Modal.jsx';
+import PagePopup from '../components/PagePopup.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
 import { AGE_GROUPS, REGIONS } from '../constants/codes.js';
 import { useApi } from '../hooks/useApi.js';
@@ -15,39 +17,8 @@ import { fillItems } from '../utils/album.js';
 import { formatDate } from '../utils/format.js';
 import { thumbUrl } from '../utils/image.js';
 import { useTitle } from '../hooks/useTitle.js';
-import RecordDetailPage from './RecordDetailPage.jsx';
 
 const tilts = ['-rotate-1', 'rotate-1', 'rotate-0', '-rotate-2'];
-
-// 마이페이지 팝업. <dialog>가 Esc 닫기·포커스 가두기를 해 준다. 바깥(어두운 곳)을 눌러도 닫힌다
-function Modal({ title, onClose, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    // 개발 모드(StrictMode)는 effect를 두 번 부른다. 이미 열린 창에 showModal()하면 오류
-    if (!ref.current.open) ref.current.showModal();
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-label={title}
-      onClose={onClose}
-      onClick={(e) => e.target === e.currentTarget && ref.current.close()}
-      className="m-auto max-h-[90vh] w-[min(64rem,95vw)] overflow-y-auto rounded-2xl p-0 backdrop:bg-black/60"
-    >
-      <div className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-gray-200 bg-white px-4">
-        <h2 className="truncate font-semibold">{title}</h2>
-        <button
-          type="button"
-          onClick={() => ref.current.close()}
-          className="min-h-11 shrink-0 rounded-lg px-3 text-sm hover:bg-gray-100"
-        >
-          닫기
-        </button>
-      </div>
-      {children}
-    </dialog>
-  );
-}
 
 // 앨범 한 권 = 표지 카드. 누르면 팝업(onOpen)으로 열고, Ctrl·가운데 클릭은 원래대로 새 탭
 function AlbumCover({ record, tilt, onOpen }) {
@@ -282,22 +253,15 @@ export default function MyPage() {
         </Modal>
       )}
       {openId && (
-        <Modal
-          title="앨범 보기"
+        <PagePopup
+          start={`/records/${openId}`}
+          onChanged={reload}
           onClose={() => {
             setOpenId(null);
-            reload(); // 팝업 안에서 공개 전환·수정했을 수 있다
+            setPopRegion('');
+            reload(); // 팝업 안에서 공개 전환했을 수 있다
           }}
-        >
-          <RecordDetailPage
-            recordId={openId}
-            onDeleted={() => {
-              setOpenId(null);
-              setPopRegion('');
-              reload();
-            }}
-          />
-        </Modal>
+        />
       )}
     </div>
   );
