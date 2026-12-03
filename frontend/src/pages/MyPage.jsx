@@ -23,7 +23,8 @@ const tilts = ['-rotate-1', 'rotate-1', 'rotate-0', '-rotate-2'];
 function Modal({ title, onClose, children }) {
   const ref = useRef(null);
   useEffect(() => {
-    ref.current.showModal();
+    // 개발 모드(StrictMode)는 effect를 두 번 부른다. 이미 열린 창에 showModal()하면 오류
+    if (!ref.current.open) ref.current.showModal();
   }, []);
   return (
     <dialog
@@ -114,9 +115,11 @@ function AlbumGrid({ records, onOpen, className = '' }) {
 
 // 내 앨범 책장: 지역 칩으로 거르고, 연도 탭으로 한 해씩 본다. 목록은 서버가 최신 방문순으로 준다
 function AlbumShelf({ records, onOpen }) {
-  const [region, setRegion] = useState('');
   const [picked, setPicked] = useState('');
+  const [pickedRegion, setRegion] = useState('');
   const regions = Object.keys(REGIONS).filter((code) => records.some((r) => r.region === code));
+  // 팝업에서 그 지역 마지막 앨범을 지우면 전체로 돌아간다
+  const region = regions.includes(pickedRegion) ? pickedRegion : '';
   const shown = region ? records.filter((r) => r.region === region) : records;
   const years = [...new Set(shown.map((r) => r.visitedAt.slice(0, 4)))];
   // 지역을 바꿔 고른 연도가 없어지면 가장 최근 연도
@@ -252,6 +255,7 @@ export default function MyPage() {
               )}
             </>
           )}
+          {panel === 'badge' && !records && !error && <Loading />}
           {panel === 'badge' && records && <FootprintBadges records={records} />}
         </section>
       </aside>

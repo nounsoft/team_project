@@ -30,11 +30,11 @@ export default function Layout() {
                 {user ? '마이페이지' : '로그인'}
               </NavLink>
             )}
-            {user && (
+            {!loading && user && (
               <button
                 type="button"
                 onClick={logout}
-                className="min-h-11 px-2 text-gray-700 md:px-3"
+                className="min-h-11 px-2 whitespace-nowrap text-gray-700 md:px-3"
               >
                 로그아웃
               </button>
