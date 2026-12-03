@@ -113,7 +113,9 @@ export default function Logo() {
         </g>
         <Girl transform="translate(78 22) rotate(10) scale(0.95)" />
       </svg>
-      <span className="font-logo text-2xl leading-none md:text-4xl text-gray-900">발자국</span>
+      <span className="font-logo text-2xl leading-none tracking-[0.08em] md:tracking-[0.25em] md:text-4xl text-gray-900">
+        발자국
+      </span>
     </span>
   );
 }
