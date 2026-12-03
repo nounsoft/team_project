@@ -41,75 +41,80 @@ export function footprintStats(records) {
   };
 }
 
-// 마이페이지의 "내 발자국": 다녀온 시·도에 도장, 앨범 수·지역 수로 배지
-export default function FootprintMap({ records }) {
+// 마이페이지의 "내 발자국 지도": 다녀온 시·도에 도장. 도장 칸을 누르면 onRegion(code)
+export default function FootprintMap({ records, onRegion }) {
   const stats = footprintStats(records);
   const total = Object.keys(REGIONS).length;
   return (
-    <section className="grid gap-5 rounded-2xl border border-gray-200 bg-white p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:p-5">
-      <div className="space-y-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">내 발자국 지도</h2>
-          <p className="text-sm text-gray-600">
-            {total}개 시·도 중 <b className="text-primary">{stats.regions}곳</b>
-          </p>
-        </div>
-        <div
-          className="h-2 overflow-hidden rounded-full bg-gray-100"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={stats.regions}
-          aria-label="다녀온 시·도"
-        >
-          <div
-            className="h-full bg-primary"
-            style={{ width: `${(stats.regions / total) * 100}%` }}
-          />
-        </div>
-        <ul className="grid grid-cols-4 gap-1.5">
-          {Object.entries(TILES).map(([code, [col, row]]) => {
-            const n = stats.counts[code] ?? 0;
-            return (
-              <li
-                key={code}
-                style={{ gridColumn: col + 1, gridRow: row + 1 }}
-                className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-xs ${
-                  n ? 'bg-primary text-white' : 'bg-gray-100 text-gray-500'
-                }`}
-                aria-label={`${REGIONS[code]} ${n ? `앨범 ${n}개` : '아직 안 감'}`}
-              >
-                {n > 0 && <PawIcon className="size-4 fill-white/90" />}
-                <span className="font-medium">{REGIONS[code]}</span>
-                {n > 1 && <span className="absolute top-1 right-1.5 text-[11px]">{n}</span>}
-              </li>
-            );
-          })}
-        </ul>
+    <section className="space-y-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-lg font-semibold">내 발자국 지도</h2>
+        <p className="text-sm text-gray-600">
+          {total}개 시·도 중 <b className="text-primary">{stats.regions}곳</b>
+        </p>
       </div>
-
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold">발자국 배지</h2>
-        <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {BADGES.map((b) => {
-            const ok = b.ok(stats);
-            return (
-              <li
-                key={b.name}
-                className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-center ${
-                  ok ? 'border-accent bg-accent/10' : 'border-gray-200 bg-gray-50 text-gray-400'
-                }`}
-              >
-                <PawIcon className={`size-7 ${ok ? 'fill-accent' : 'fill-gray-300'}`} />
-                <span className={`text-sm font-semibold ${ok ? 'text-gray-900' : ''}`}>
-                  {b.name}
-                </span>
-                <span className="text-xs">{ok ? '받았어요' : b.rule}</span>
-              </li>
-            );
-          })}
-        </ul>
+      <div
+        className="h-2 overflow-hidden rounded-full bg-gray-100"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={stats.regions}
+        aria-label="다녀온 시·도"
+      >
+        <div className="h-full bg-primary" style={{ width: `${(stats.regions / total) * 100}%` }} />
       </div>
+      <ul className="grid grid-cols-4 gap-1.5">
+        {Object.entries(TILES).map(([code, [col, row]]) => {
+          const n = stats.counts[code] ?? 0;
+          const tile =
+            'relative flex h-12 w-full flex-col items-center justify-center rounded-lg text-xs';
+          return (
+            <li key={code} style={{ gridColumn: col + 1, gridRow: row + 1 }}>
+              {n > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => onRegion(code)}
+                  aria-label={`${REGIONS[code]} 앨범 ${n}개 보기`}
+                  className={`${tile} bg-primary text-white hover:brightness-110`}
+                >
+                  <PawIcon className="size-4 fill-white/90" />
+                  <span className="font-medium">{REGIONS[code]}</span>
+                  {n > 1 && <span className="absolute top-1 right-1.5 text-[11px]">{n}</span>}
+                </button>
+              ) : (
+                <div className={`${tile} bg-gray-100 text-gray-500`}>
+                  <span className="font-medium">{REGIONS[code]}</span>
+                  <span className="sr-only"> 아직 안 감</span>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
     </section>
+  );
+}
+
+// 앨범 수·지역 수로 받는 배지(마이페이지에서 눌러야 펼쳐짐)
+export function FootprintBadges({ records }) {
+  const stats = footprintStats(records);
+  return (
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {BADGES.map((b) => {
+        const ok = b.ok(stats);
+        return (
+          <li
+            key={b.name}
+            className={`flex flex-col items-center gap-1 rounded-xl border p-3 text-center ${
+              ok ? 'border-accent bg-accent/10' : 'border-gray-200 bg-gray-50 text-gray-400'
+            }`}
+          >
+            <PawIcon className={`size-7 ${ok ? 'fill-accent' : 'fill-gray-300'}`} />
+            <span className={`text-sm font-semibold ${ok ? 'text-gray-900' : ''}`}>{b.name}</span>
+            <span className="text-xs">{ok ? '받았어요' : b.rule}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

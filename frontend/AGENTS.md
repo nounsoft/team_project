@@ -98,7 +98,7 @@ frontend/
     │   ├── Logo.jsx          헤더 로고(발자국 세 개 + "발자국", 글자는 Jua). PawIcon(발바닥 하나)도 내보냄
     │   ├── MapModal.jsx      상세 "지도에서 보기": 여행지·맛집·숙소 위치를 화면 안 팝업 지도에(크기 조절 resize, 끌어서 이동, 확대·축소, Esc 닫기). OpenStreetMap 타일을 직접 깔고 출처 표시(키·패키지 없음)
     │   ├── CourseSection.jsx 상세의 "1박 2일 추천 코스"(점심·여행지·저녁·숙소 / 아침·함께 가볼 곳, 인원수별 총액). 상세 API 데이터로 화면에서 계산(API 추가 없음)
-    │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장) + 발자국 배지 6개. 내 앨범의 region으로 화면에서 계산(API 추가 없음)
+    │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장, 도장 칸을 누르면 그 지역 앨범 팝업) + FootprintBadges(발자국 배지 6개). 내 앨범의 region으로 화면에서 계산(API 추가 없음)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
         ├── HomePage.jsx
@@ -107,7 +107,7 @@ frontend/
         ├── PlaceDetailPage.jsx
         ├── RecordFormPage.jsx
         ├── LoginPage.jsx
-        ├── MyPage.jsx        내 앨범 책장(연도별 칸, 지역 걸러 보기, 표지 카드에 별점 도장·공개 여부·"일기 N/6". 수정·공개·삭제는 앨범 안에서)
+        ├── MyPage.jsx        PC는 두 칸(왼쪽: 프로필·발자국 지도·"가고 싶은 곳"/"발자국 배지"는 눌러야 펼침, 오른쪽: 내 앨범 = 지역 칩 + 연도 탭, 많으면 칸 안 스크롤). 표지 카드에 별점 도장·공개 여부·"일기 N/6", 누르면 앨범 팝업(RecordDetailPage를 recordId로). 수정·공개·삭제는 앨범 안에서
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(일기장 모양: 표지 사진(없으면 여행지 대표 사진, 자르지 않음)·별점 도장·폴라로이드 사진(크게 보기 팝업). 본인이면 수정·삭제·공개 전환과 빈 항목 "일기 채우기" 카드)
         └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원)
