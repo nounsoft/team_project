@@ -22,7 +22,7 @@ const match = (path) => {
 
 // 마이페이지의 팝업 창. 안쪽 링크(수정·일기 채우기·여행지 보기·추천 글·근처 여행지)를 가로채
 // 팝업 안에서 화면을 바꾸고, "뒤로"로 앞 화면에 돌아간다. start: 처음 열 주소
-export default function PagePopup({ start, onClose, onChanged }) {
+export default function PagePopup({ start, onClose, onChanged, onDeleted = onClose }) {
   const [stack, setStack] = useState([start]);
   const path = stack.at(-1);
   const page = match(path);
@@ -54,7 +54,7 @@ export default function PagePopup({ start, onClose, onChanged }) {
 
   let content;
   if (page.title === '앨범 보기') {
-    content = <RecordDetailPage recordId={page.id} onDeleted={onClose} />;
+    content = <RecordDetailPage recordId={page.id} onDeleted={onDeleted} />;
   } else if (page.title === '여행지 정보') {
     content = (
       <div className="p-4 md:p-6">
@@ -79,7 +79,7 @@ export default function PagePopup({ start, onClose, onChanged }) {
       onClose={onClose}
       onBack={stack.length > 1 ? back : undefined}
       onClickCapture={catchLink}
-      scrollKey={stack.length}
+      scrollKey={`${stack.length}-${path}`}
     >
       {/* 같은 화면으로 돌아와도 새로 불러오도록 쌓인 위치까지 key에 넣는다 */}
       <div key={`${stack.length}-${path}`}>{content}</div>
