@@ -1,13 +1,52 @@
 // 코드 표(codes.js)에서 하나를 고르는 버튼 묶음. required가 아니면 다시 누르면 선택이 풀린다
-export default function ChoiceGroup({ label, options, value, onChange, required = false }) {
+// layout: wrap(줄바꿈 칩) · row(모두 한 줄, 같은 너비) · tile(아이콘 위·글자 아래 큰 칸)
+const LAYOUTS = {
+  wrap: 'flex flex-wrap gap-2',
+  row: 'grid gap-1.5 sm:gap-2',
+  tile: 'grid grid-cols-5 gap-1.5 sm:gap-2',
+};
+const BUTTONS = {
+  wrap: 'rounded-full px-4',
+  row: 'rounded-full px-1 text-sm leading-tight break-keep sm:text-base',
+  tile: 'flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs leading-tight break-keep sm:text-sm',
+};
+
+export default function ChoiceGroup({
+  label,
+  options,
+  value,
+  onChange,
+  required = false,
+  step,
+  icons = {},
+  layout = 'wrap',
+}) {
+  const entries = Object.entries(options);
   return (
     <fieldset className="space-y-2">
-      <legend className="font-semibold">
+      <legend className="flex items-center gap-2 font-semibold">
+        {step && (
+          <span
+            aria-hidden="true"
+            className={`grid size-6 place-items-center rounded-full text-xs text-white ${
+              required ? 'bg-primary' : 'bg-gray-300'
+            }`}
+          >
+            {step}
+          </span>
+        )}
         {label}
-        {!required && <span className="ml-1 text-sm font-normal text-gray-500">(선택)</span>}
+        {!required && <span className="text-sm font-normal text-gray-500">(선택)</span>}
       </legend>
-      <div className="flex flex-wrap gap-2">
-        {Object.entries(options).map(([code, text]) => {
+      <div
+        className={LAYOUTS[layout]}
+        style={
+          layout === 'row'
+            ? { gridTemplateColumns: `repeat(${entries.length}, minmax(0, 1fr))` }
+            : undefined
+        }
+      >
+        {entries.map(([code, text]) => {
           const selected = value === code;
           return (
             <button
@@ -15,12 +54,17 @@ export default function ChoiceGroup({ label, options, value, onChange, required 
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(selected && !required ? '' : code)}
-              className={`min-h-11 rounded-full border px-4 ${
+              className={`min-h-11 border transition ${BUTTONS[layout]} ${
                 selected
-                  ? 'border-primary bg-primary text-white'
-                  : 'border-gray-300 bg-white hover:bg-gray-50'
-              }`}
+                  ? 'border-primary bg-primary/10 font-semibold text-primary ring-2 ring-primary/30'
+                  : 'border-gray-200 bg-white hover:bg-gray-50'
+              } ${selected && layout === 'tile' ? '-translate-y-0.5 shadow-md' : ''}`}
             >
+              {icons[code] && (
+                <span aria-hidden="true" className={layout === 'tile' ? 'text-2xl' : 'mr-1'}>
+                  {icons[code]}
+                </span>
+              )}
               {text}
             </button>
           );
