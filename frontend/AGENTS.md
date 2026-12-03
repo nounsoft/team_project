@@ -53,7 +53,7 @@ frontend/
 ├── vercel.json           { "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }  ← 새로고침 시 404 방지
 ├── index.html            탭 아이콘·theme-color·description
 ├── public/
-│   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 흰 발자국 두 개, 로고 시안 3번. 도형은 components/Logo.jsx와 같음)
+│   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 양갈래 리본 여자아이, 12/3 로고. 그림은 components/Logo.jsx의 Girl과 같음)
 │   ├── apple-touch-icon.png  폰 홈 화면 아이콘 180px
 │   └── placeholder.svg   사진이 없을 때 기본 이미지
 ├── vite.config.js        plugins: [react(), tailwindcss()]
@@ -95,7 +95,7 @@ frontend/
     │   ├── CostSummary.jsx   props: cost
     │   ├── ReviewList.jsx    props: reviews(추천 글 카드 목록)
     │   ├── PlaceLinkList.jsx props: items(`{ name, url }[]`) 앨범의 주변 맛집·숙소
-    │   ├── Logo.jsx          헤더 로고(발자국 세 개 + "발자국", 글자는 Jua). PawIcon(발바닥 하나)도 내보냄
+    │   ├── Logo.jsx          헤더 로고(폴짝 뛰는 여자아이 + 사람 발자국 + "발자국", 글자는 Jua). PawIcon(발바닥 하나, 발자국 지도·배지용)도 내보냄
     │   ├── MapModal.jsx      상세 "지도에서 보기": 여행지·맛집·숙소 위치를 화면 안 팝업 지도에(크기 조절 resize, 끌어서 이동, 확대·축소, Esc 닫기). OpenStreetMap 타일을 직접 깔고 출처 표시(키·패키지 없음)
     │   ├── CourseSection.jsx 상세의 "1박 2일 추천 코스"(점심·여행지·저녁·숙소 / 아침·함께 가볼 곳, 인원수별 총액). 상세 API 데이터로 화면에서 계산(API 추가 없음)
     │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장, 도장 칸을 누르면 그 지역 앨범 팝업) + FootprintBadges(발자국 배지 6개). 내 앨범의 region으로 화면에서 계산(API 추가 없음)
