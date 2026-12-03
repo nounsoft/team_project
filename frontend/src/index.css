@@ -4,6 +4,7 @@
 @theme {
   --color-primary: #2563eb;
   --color-accent: #f59e0b;
+  --color-secondary: #8b5cf6; /* 추천 버튼 그라디언트 끝 색 */
   --font-sans: 'Pretendard', system-ui, sans-serif;
   --font-logo:
     'Jua', 'Pretendard', sans-serif; /* 로고 글자만. index.html에서 "발자국" 세 글자만 받는다 */
