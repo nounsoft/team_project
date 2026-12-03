@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const arrow =
   'absolute top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-2xl text-white hover:bg-black/70';
@@ -7,20 +7,26 @@ const arrow =
 export default function PhotoViewer({ urls, alt, start = 0 }) {
   const [index, setIndex] = useState(start);
   const touchX = useRef(null);
+  const box = useRef(null);
+  // 열자마자 ←/→ 키가 먹도록 뷰어에 포커스(창은 처음에 닫기 버튼에 포커스를 준다)
+  useEffect(() => box.current.focus(), []);
   const go = (step) => setIndex((i) => (i + step + urls.length) % urls.length);
 
   return (
     <div
-      className="relative bg-black outline-none"
+      ref={box}
+      className="relative bg-black outline-none focus-visible:ring-4 focus-visible:ring-primary"
       tabIndex={0}
-      aria-roledescription="사진 넘겨 보기"
+      role="region"
+      aria-label={`${alt} 사진 넘겨 보기(←/→ 키)`}
       onKeyDown={(e) => {
         if (e.key === 'ArrowLeft') go(-1);
         if (e.key === 'ArrowRight') go(1);
       }}
       onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
       onTouchEnd={(e) => {
-        const dx = e.changedTouches[0].clientX - (touchX.current ?? 0);
+        if (touchX.current === null) return;
+        const dx = e.changedTouches[0].clientX - touchX.current;
         if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
         touchX.current = null;
       }}
