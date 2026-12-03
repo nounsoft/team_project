@@ -6,7 +6,7 @@ import { getRecord } from '../api/records.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import ExpenseSummary from '../components/ExpenseSummary.jsx';
 import Loading from '../components/Loading.jsx';
-import PhotoStrip from '../components/PhotoStrip.jsx';
+import PhotoViewer from '../components/PhotoViewer.jsx';
 import PlaceLinkList from '../components/PlaceLinkList.jsx';
 import RecordActions from '../components/RecordActions.jsx';
 import RecordBadges from '../components/RecordBadges.jsx';
@@ -32,6 +32,12 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
   // 공개 전환 직후 바뀐 앨범을 바로 보여준다(다시 불러오기 전까지)
   const [changed, setChanged] = useState(null);
   const photoDialog = useRef(null);
+  // 크게 보기를 몇 번째 사진부터 열지. 열 때마다 n을 올려 뷰어를 새로 만든다
+  const [photoOpen, setPhotoOpen] = useState(null);
+  const openPhoto = (i) => {
+    setPhotoOpen((o) => ({ start: i, n: (o?.n ?? 0) + 1 }));
+    photoDialog.current.showModal();
+  };
 
   const record = data && (changed?.id === id ? changed : data.record);
   // 내 사진이 없으면 여행지 대표 사진을 표지로 쓴다(getPlace 실패는 표지만 비우고 넘어감)
@@ -113,19 +119,26 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
           <section className="space-y-3">
             <ul className="flex flex-wrap justify-center gap-4 py-2 md:gap-6">
               {record.images.slice(0, tilts.length).map((img, i) => (
-                <li key={img.publicId} className={`bg-white p-2 pb-6 shadow-md ${tilts[i]}`}>
-                  <img
-                    src={thumbUrl(img.url, 400)}
-                    alt={`${record.placeName} 사진 ${i + 1}`}
-                    className="size-28 object-cover md:size-48"
-                  />
+                <li key={img.publicId}>
+                  <button
+                    type="button"
+                    onClick={() => openPhoto(i)}
+                    aria-label={`${record.placeName} 사진 ${i + 1} 크게 보기`}
+                    className={`block bg-white p-2 pb-6 shadow-md transition hover:-translate-y-1 ${tilts[i]}`}
+                  >
+                    <img
+                      src={thumbUrl(img.url, 400)}
+                      alt=""
+                      className="size-28 object-cover md:size-48"
+                    />
+                  </button>
                 </li>
               ))}
             </ul>
             <p className="text-center">
               <button
                 type="button"
-                onClick={() => photoDialog.current.showModal()}
+                onClick={() => openPhoto(0)}
                 className="min-h-11 rounded-lg px-3 text-sm text-primary underline"
               >
                 사진 {photos.length}장 크게 보기
@@ -148,9 +161,14 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
                   닫기
                 </button>
               </div>
-              <div className="p-3">
-                <PhotoStrip urls={photos} alt={record.placeName} height="h-[60vh]" />
-              </div>
+              {photoOpen && (
+                <PhotoViewer
+                  key={photoOpen.n}
+                  urls={photos}
+                  alt={record.placeName}
+                  start={photoOpen.start}
+                />
+              )}
             </dialog>
           </section>
         )}
