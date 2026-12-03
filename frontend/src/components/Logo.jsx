@@ -95,8 +95,8 @@ function Girl({ transform }) {
 // 헤더 로고: 아이가 점선 아치를 그리며 폴짝 뛰고, 내려앉은 자리에 발자국이 남는다
 export default function Logo() {
   return (
-    <span className="flex items-center gap-1">
-      <svg viewBox="0 0 100 62" className="h-8 w-auto sm:h-10" aria-hidden="true">
+    <span className="flex items-center gap-1 md:py-1.5">
+      <svg viewBox="0 0 100 62" className="h-8 w-auto sm:h-10 md:h-14" aria-hidden="true">
         <path
           d="M4 56 Q18 34 32 52 Q48 20 66 30"
           fill="none"
@@ -113,7 +113,7 @@ export default function Logo() {
         </g>
         <Girl transform="translate(78 22) rotate(10) scale(0.95)" />
       </svg>
-      <span className="font-logo text-2xl leading-none text-gray-900">발자국</span>
+      <span className="font-logo text-2xl leading-none md:text-4xl text-gray-900">발자국</span>
     </span>
   );
 }
