@@ -61,7 +61,7 @@ export default function ConditionForm({ className = '' }) {
         disabled={!selectedAge || !purpose}
         className="min-h-12 w-full rounded-xl bg-linear-to-r from-primary to-secondary font-semibold text-white shadow-lg shadow-primary/30 transition disabled:opacity-40 disabled:shadow-none"
       >
-        여행지 추천 받기 →
+        여행지 추천 받기 <span aria-hidden="true">→</span>
       </button>
     </form>
   );
