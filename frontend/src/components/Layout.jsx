@@ -16,7 +16,7 @@ export default function Layout() {
           <Link to="/" className="flex min-h-11 shrink-0 items-center" aria-label="발자국 홈">
             <Logo />
           </Link>
-          <nav className="flex text-sm">
+          <nav className="flex text-sm md:text-base">
             <NavLink to="/stories" className={navClass}>
               추천 글
             </NavLink>
