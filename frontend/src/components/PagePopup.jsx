@@ -38,7 +38,8 @@ export default function PagePopup({ start, onClose, onChanged }) {
     if (url.origin !== window.location.origin || !match(url.pathname)) return;
     // react-router의 Link는 이미 막힌 클릭이면 페이지를 옮기지 않는다
     e.preventDefault();
-    push(url.pathname + url.search);
+    // 쿼리(?age= 등)는 버린다. 팝업 화면은 주소의 id만 쓴다
+    push(url.pathname);
   }
 
   // 저장하면 그 앨범 보기로(수정이었으면 앞 화면인 앨범 보기로 돌아가 새로 불러옴)
@@ -53,15 +54,7 @@ export default function PagePopup({ start, onClose, onChanged }) {
 
   let content;
   if (page.title === '앨범 보기') {
-    content = (
-      <RecordDetailPage
-        recordId={page.id}
-        onDeleted={() => {
-          onChanged();
-          onClose();
-        }}
-      />
-    );
+    content = <RecordDetailPage recordId={page.id} onDeleted={onClose} />;
   } else if (page.title === '여행지 정보') {
     content = (
       <div className="p-4 md:p-6">
@@ -86,6 +79,7 @@ export default function PagePopup({ start, onClose, onChanged }) {
       onClose={onClose}
       onBack={stack.length > 1 ? back : undefined}
       onClickCapture={catchLink}
+      scrollKey={stack.length}
     >
       {/* 같은 화면으로 돌아와도 새로 불러오도록 쌓인 위치까지 key에 넣는다 */}
       <div key={`${stack.length}-${path}`}>{content}</div>

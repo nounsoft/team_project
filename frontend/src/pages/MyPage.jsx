@@ -243,7 +243,8 @@ export default function MyPage() {
         {records && records.length > 0 && <AlbumShelf records={records} onOpen={setOpenId} />}
       </section>
 
-      {popRegion && records && (
+      {/* 지운 앨범이 그 지역 마지막이면 지역 팝업도 닫힌다 */}
+      {popRegion && records?.some((r) => r.region === popRegion) && (
         <Modal title={`${REGIONS[popRegion]} 앨범`} onClose={() => setPopRegion('')}>
           <AlbumGrid
             records={records.filter((r) => r.region === popRegion)}
@@ -258,8 +259,7 @@ export default function MyPage() {
           onChanged={reload}
           onClose={() => {
             setOpenId(null);
-            setPopRegion('');
-            reload(); // 팝업 안에서 공개 전환했을 수 있다
+            reload(); // 팝업 안에서 고치거나 지웠을 수 있다
           }}
         />
       )}

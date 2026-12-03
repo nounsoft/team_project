@@ -1,12 +1,16 @@
 import { useEffect, useRef } from 'react';
 
 // 화면 안 팝업. <dialog>가 Esc 닫기·포커스 가두기를 해 준다. 바깥(어두운 곳)을 눌러도 닫힌다
-export default function Modal({ title, onClose, onBack, onClickCapture, children }) {
+// scrollKey가 바뀌면(팝업 안에서 다른 화면으로 가면) 맨 위로 올린다
+export default function Modal({ title, onClose, onBack, onClickCapture, scrollKey, children }) {
   const ref = useRef(null);
   useEffect(() => {
     // 개발 모드(StrictMode)는 effect를 두 번 부른다. 이미 열린 창에 showModal()하면 오류
     if (!ref.current.open) ref.current.showModal();
   }, []);
+  useEffect(() => {
+    ref.current.scrollTop = 0;
+  }, [scrollKey]);
   return (
     <dialog
       ref={ref}
