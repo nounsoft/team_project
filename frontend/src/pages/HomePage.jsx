@@ -144,7 +144,10 @@ export default function HomePage() {
         <Section
           title="사진 찍기 좋은 여행지"
           more={
-            <Link to={`/results?age=${age}&purpose=photo`} className="text-sm text-primary">
+            <Link
+              to={`/results?age=${age}&purpose=photo`}
+              className="inline-flex min-h-11 items-center px-2 text-sm text-primary hover:underline"
+            >
               더 보기
             </Link>
           }
@@ -186,7 +189,10 @@ export default function HomePage() {
         <Section
           title="다녀온 사람들의 추천 글"
           more={
-            <Link to="/stories" className="text-sm text-primary">
+            <Link
+              to="/stories"
+              className="inline-flex min-h-11 items-center px-2 text-sm text-primary hover:underline"
+            >
               더 보기
             </Link>
           }
