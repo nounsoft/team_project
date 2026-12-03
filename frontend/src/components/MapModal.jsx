@@ -115,7 +115,7 @@ export default function MapModal({ title, markers, onClose }) {
         className="flex h-[min(560px,85vh)] w-[min(760px,95vw)] min-h-72 min-w-72 max-h-[95vh] max-w-[98vw] resize flex-col overflow-hidden rounded-2xl bg-white shadow-xl"
       >
         <div className="flex items-center justify-between gap-2 border-b border-gray-200 px-3">
-          <h2 className="truncate font-semibold">{title} 주변 지도</h2>
+          <h2 className="truncate font-semibold">{title} 지도</h2>
           <button
             ref={closeButton}
             type="button"
@@ -188,12 +188,14 @@ export default function MapModal({ title, markers, onClose }) {
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs text-gray-600">
           <span className="flex gap-3">
-            {Object.values(KIND).map((k) => (
-              <span key={k.label} className="flex items-center gap-1">
-                <span className={`size-2.5 rounded-full ${k.dot}`} />
-                {k.label}
-              </span>
-            ))}
+            {Object.entries(KIND)
+              .filter(([kind]) => markers.some((m) => m.kind === kind))
+              .map(([, k]) => (
+                <span key={k.label} className="flex items-center gap-1">
+                  <span className={`size-2.5 rounded-full ${k.dot}`} />
+                  {k.label}
+                </span>
+              ))}
             <span className="text-gray-400">끌어서 이동 · 오른쪽 아래 모서리로 크기 조절</span>
           </span>
           <a
