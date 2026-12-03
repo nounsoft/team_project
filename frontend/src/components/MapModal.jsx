@@ -173,20 +173,21 @@ export default function MapModal({ title, markers, onClose }) {
             />
           ))}
           {pins.map((p) => {
-            // href가 있는 핀(추천 결과의 여행지)은 누르면 그 여행지 상세로 간다
+            // href가 있는 핀(추천 결과의 여행지)은 누르면 그 여행지 상세로 간다.
+            // 가리키거나 키보드로 고른 핀은 z-10!로 겹친 핀 위로 올린다(인라인 zIndex보다 우선)
             const Pin = p.href ? Link : 'div';
             return (
               <Pin
                 key={`${p.kind}-${p.id}`}
                 {...(p.href && { to: p.href, draggable: false })}
-                className={`group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center p-1 ${p.href ? 'cursor-pointer' : ''}`}
+                className={`group absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center p-1 ${p.href ? 'cursor-pointer rounded hover:z-10! focus-visible:z-10! focus-visible:outline-2 focus-visible:outline-primary' : ''}`}
                 style={{ left: p.x, top: p.y, zIndex: p.kind === 'place' ? 2 : 1 }}
               >
                 <span
-                  className={`size-4 rounded-full border-2 border-white shadow ${KIND[p.kind].dot} ${p.href ? 'group-hover:scale-125' : ''}`}
+                  className={`size-4 rounded-full border-2 border-white shadow ${KIND[p.kind].dot} ${p.href ? 'group-hover:scale-125 group-focus-visible:scale-125' : ''}`}
                 />
                 <span
-                  className={`mt-0.5 rounded bg-white/90 px-1 text-xs whitespace-nowrap shadow-sm ${p.href ? 'group-hover:text-primary group-hover:underline' : ''}`}
+                  className={`mt-0.5 rounded bg-white/90 px-1 text-xs whitespace-nowrap shadow-sm ${p.href ? 'group-hover:text-primary group-hover:underline group-focus-visible:text-primary group-focus-visible:underline' : ''}`}
                 >
                   {p.name}
                 </span>

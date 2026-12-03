@@ -95,7 +95,7 @@ function Grid({ places, query }) {
 
 // 결과 여행지를 한 지도에. 추천 응답에는 좌표가 없어 누를 때만 상세(getPlace)로 좌표를 받는다.
 // 필터가 바뀌면 부모가 key로 새로 만들어 앞 목록의 늦은 응답·오류 문구가 남지 않는다
-function ResultMapButton({ places }) {
+function ResultMapButton({ places, query }) {
   const [markers, setMarkers] = useState(null); // 한 번 받은 좌표는 다시 열 때 그대로 쓴다
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -117,7 +117,7 @@ function ResultMapButton({ places }) {
           name: p.name,
           lat: p.lat,
           lng: p.lng,
-          href: `/places/${p.id}`,
+          href: `/places/${p.id}${query ? `?${query}` : ''}`, // 카드처럼 추천 조건을 넘겨 "추천 이유"가 맞게
         }));
       if (found.length) {
         setMarkers(found);
@@ -168,6 +168,7 @@ function Results({ data, region, budget, query, onClear }) {
         <ResultMapButton
           key={[...items, ...similar].map((p) => p.id).join()}
           places={[...items, ...similar]}
+          query={query}
         />
       )}
       {filtered && (
