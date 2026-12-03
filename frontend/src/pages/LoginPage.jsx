@@ -133,7 +133,7 @@ export default function LoginPage() {
                 className={input}
               />
               {mismatch && (
-                <span id="password-confirm-hint" className="text-sm text-red-600">
+                <span id="password-confirm-hint" className="block text-sm text-red-600">
                   비밀번호가 서로 다릅니다
                 </span>
               )}
