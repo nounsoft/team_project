@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate } from 'react-router';
+import BadgesTab from '../components/admin/BadgesTab.jsx';
 import LinksTab from '../components/admin/LinksTab.jsx';
 import RecordsTab from '../components/admin/RecordsTab.jsx';
 import UsersTab from '../components/admin/UsersTab.jsx';
@@ -13,6 +14,7 @@ const TABS = {
   links: ['블로그 글 연결', LinksTab],
   records: ['추천 글', RecordsTab],
   users: ['회원', UsersTab],
+  badges: ['발자국 배지', BadgesTab],
 };
 
 // 화면은 관리자에게만 보이지만, 실제 권한 검사는 서버가 한다

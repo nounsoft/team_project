@@ -22,6 +22,7 @@ function validate(mode, form) {
   }
   if (mode === 'login') return form.password ? '' : '비밀번호를 입력해 주세요';
   if (form.password.length < 8 || form.password.length > 64) return '비밀번호는 8~64자입니다';
+  if (form.passwordConfirm !== form.password) return '비밀번호가 서로 다릅니다';
   const nickname = form.nickname.trim();
   if (nickname.length < 2 || nickname.length > 20) return '닉네임은 2~20자입니다';
   if (!form.ageGroup) return '연령대를 골라 주세요';
@@ -38,6 +39,7 @@ export default function LoginPage() {
   const [form, setForm] = useState({
     email: '',
     password: '',
+    passwordConfirm: '', // 화면에서만 비교하고 서버로 보내지 않는다
     nickname: '',
     ageGroup: '',
     agreed: false,
@@ -48,6 +50,7 @@ export default function LoginPage() {
   // 로그인에 성공하면 isLoggedIn이 바뀌어 여기서 원래 페이지로 돌아간다
   if (isLoggedIn) return <Navigate to={redirect} replace />;
 
+  const mismatch = form.passwordConfirm !== '' && form.passwordConfirm !== form.password;
   const set = (key) => (event) =>
     setForm({ ...form, [key]: key === 'agreed' ? event.target.checked : event.target.value });
 
@@ -59,7 +62,15 @@ export default function LoginPage() {
     setSending(true);
     try {
       if (mode === 'login') await login(form.email.trim(), form.password);
-      else await signup({ ...form, email: form.email.trim(), nickname: form.nickname.trim() });
+      else {
+        await signup({
+          email: form.email.trim(),
+          password: form.password,
+          nickname: form.nickname.trim(),
+          ageGroup: form.ageGroup,
+          agreed: form.agreed,
+        });
+      }
     } catch (e) {
       setError(errorMessage(e));
       setSending(false);
@@ -110,6 +121,23 @@ export default function LoginPage() {
         </label>
         {mode === 'signup' && (
           <>
+            <label className="block space-y-1">
+              <span className="text-sm">비밀번호 확인</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={form.passwordConfirm}
+                onChange={set('passwordConfirm')}
+                aria-invalid={mismatch}
+                aria-describedby={mismatch ? 'password-confirm-hint' : undefined}
+                className={input}
+              />
+              {mismatch && (
+                <span id="password-confirm-hint" className="block text-sm text-red-600">
+                  비밀번호가 서로 다릅니다
+                </span>
+              )}
+            </label>
             <label className="block space-y-1">
               <span className="text-sm">닉네임 (2~20자, 추천 글에 보입니다)</span>
               <input value={form.nickname} onChange={set('nickname')} className={input} />

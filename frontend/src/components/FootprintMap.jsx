@@ -21,7 +21,7 @@ const TILES = {
   jeju: [0, 4],
 };
 
-const BADGES = [
+export const BADGES = [
   { name: '첫 발자국', rule: '앨범 1개', ok: (s) => s.albums >= 1 },
   { name: '꾸준한 여행자', rule: '앨범 5개', ok: (s) => s.albums >= 5 },
   { name: '세 지역 탐험', rule: '시·도 3곳', ok: (s) => s.regions >= 3 },
