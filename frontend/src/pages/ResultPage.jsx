@@ -93,7 +93,7 @@ function Grid({ places, query }) {
   );
 }
 
-// 결과 여행지를 한 지도에. 추천 응답에는 좌표가 없어 누를 때만 상세(getPlace)로 좌표를 받는다.
+// 결과 여행지를 한 지도에. 좌표는 추천 응답의 lat·lng(api.md v7)를 쓰고, 없는 곳만(v7 전 서버) 상세(getPlace)로 받는다.
 // 필터가 바뀌면 부모가 key로 새로 만들어 앞 목록의 늦은 응답·오류 문구가 남지 않는다
 function ResultMapButton({ places, query }) {
   const [markers, setMarkers] = useState(null); // 한 번 받은 좌표는 다시 열 때 그대로 쓴다
@@ -107,10 +107,13 @@ function ResultMapButton({ places, query }) {
     setLoading(true);
     setError('');
     try {
-      const results = await Promise.allSettled(places.map((p) => getPlace(p.id)));
+      const hasXY = (p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+      const results = await Promise.allSettled(
+        places.map((p) => (hasXY(p) ? p : getPlace(p.id).then((d) => d?.place))),
+      );
       const found = results
-        .map((r) => (r.status === 'fulfilled' ? r.value?.place : null))
-        .filter((p) => p && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+        .map((r) => (r.status === 'fulfilled' ? r.value : null))
+        .filter(hasXY)
         .map((p) => ({
           kind: 'place',
           id: p.id,
