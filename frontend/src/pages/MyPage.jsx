@@ -161,7 +161,7 @@ export default function MyPage() {
   // 팝업을 닫고 다시 불러오는 동안에도 앞 목록을 보여 준다(고른 지역·연도가 풀리지 않게)
   const [records, setRecords] = useState(null);
   if (data && data.items !== records) setRecords(data.items);
-  const [panel, setPanel] = useState(''); // 'wish' | 'badge'
+  const [panel, setPanel] = useState('wish'); // 'wish' | 'badge' | ''(접음). 처음엔 가고 싶은 곳을 펼쳐 둔다
   // 팝업으로 연 화면 주소(/records/:id 또는 /places/:id)
   const [popup, setPopup] = useState(null);
   const openRecord = (id) => setPopup(`/records/${id}`);
