@@ -67,7 +67,7 @@ function Girl({ transform }) {
       <ellipse cx="6.9" cy="24" rx="2.5" ry="1.7" fill="#ef4444" transform="rotate(-20 6.9 24)" />
       <circle cx="-10.8" cy="6.2" r="2.1" fill={skin} />
       <circle cx="11.1" cy="6.7" r="2.1" fill={skin} />
-      <path d="M-5 10.5 Q0 9 5 10.5 L9 19.5 Q0 22.5 -9 19.5 Z" fill="#f59e0b" />
+      <path d="M-5 10.5 Q0 9 5 10.5 L9 19.5 Q0 22.5 -9 19.5 Z" className="fill-accent" />
       <path d="M-3 10.3 Q0 12.6 3 10.3" fill="#fff" />
       <circle cx="0" cy="-0.5" r="12" fill={hair} />
       <ellipse cx="0" cy="2.5" rx="9.8" ry="9" fill={skin} />
@@ -96,7 +96,7 @@ function Girl({ transform }) {
 export default function Logo() {
   return (
     <span className="flex items-center gap-1">
-      <svg viewBox="0 0 100 62" className="h-10 w-auto" aria-hidden="true">
+      <svg viewBox="0 0 100 62" className="h-8 w-auto sm:h-10" aria-hidden="true">
         <path
           d="M4 56 Q18 34 32 52 Q48 20 66 30"
           fill="none"
