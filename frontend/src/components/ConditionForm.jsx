@@ -6,7 +6,7 @@ import ChoiceGroup from './ChoiceGroup.jsx';
 
 // 화면 장식용 아이콘(코드 값은 codes.js 그대로). 연령대는 한 줄에 다 들어가도록 아이콘 없이
 const PURPOSE_ICONS = { healing: '🌊', food: '🍜', activity: '🏄', culture: '🏯', photo: '📸' };
-const COMPANION_ICONS = { solo: '🙋', friends: '👯', couple: '💑', family: '👨‍👩‍👧' };
+const COMPANION_ICONS = { solo: '🙋', friends: '👯', couple: '💑', family: '👪' };
 
 // 연령대·목적·동행을 골라 /results로 보낸다(메인 화면과 조건 선택 화면이 같이 쓴다)
 export default function ConditionForm({ className = '' }) {

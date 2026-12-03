@@ -82,7 +82,9 @@ function Hero() {
           </ul>
         </div>
         <div className="rounded-2xl bg-white p-5 text-gray-900 shadow-xl md:p-6">
-          <h2 className="mb-5 text-xl font-bold">어떤 여행을 떠나볼까요? ✈️</h2>
+          <h2 className="mb-5 text-xl font-bold">
+            어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
+          </h2>
           <ConditionForm />
         </div>
       </div>

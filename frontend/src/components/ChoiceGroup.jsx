@@ -3,11 +3,11 @@
 const LAYOUTS = {
   wrap: 'flex flex-wrap gap-2',
   row: 'grid gap-1.5 sm:gap-2',
-  tile: 'grid grid-cols-5 gap-1.5 sm:gap-2',
+  tile: 'grid grid-cols-3 gap-1.5 sm:grid-cols-5 sm:gap-2', // 360px에선 5칸이면 글자가 넘쳐 3칸
 };
 const BUTTONS = {
   wrap: 'rounded-full px-4',
-  row: 'rounded-full px-1 text-sm leading-tight break-keep sm:text-base',
+  row: 'flex flex-wrap items-center justify-center gap-x-1 rounded-full px-1 text-sm leading-tight break-keep sm:text-base',
   tile: 'flex min-h-20 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs leading-tight break-keep sm:text-sm',
 };
 
@@ -28,8 +28,8 @@ export default function ChoiceGroup({
         {step && (
           <span
             aria-hidden="true"
-            className={`grid size-6 place-items-center rounded-full text-xs text-white ${
-              required ? 'bg-primary' : 'bg-gray-300'
+            className={`grid size-6 place-items-center rounded-full text-xs ${
+              required ? 'bg-primary text-white' : 'bg-gray-200 text-gray-600'
             }`}
           >
             {step}
@@ -61,7 +61,10 @@ export default function ChoiceGroup({
               } ${selected && layout === 'tile' ? '-translate-y-0.5 shadow-md' : ''}`}
             >
               {icons[code] && (
-                <span aria-hidden="true" className={layout === 'tile' ? 'text-2xl' : 'mr-1'}>
+                <span
+                  aria-hidden="true"
+                  className={layout === 'tile' ? 'text-2xl' : layout === 'wrap' ? 'mr-1' : ''}
+                >
                   {icons[code]}
                 </span>
               )}
