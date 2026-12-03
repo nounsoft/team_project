@@ -195,7 +195,7 @@ export class ApiError extends Error { constructor(status, code, message) { super
 | `POST /api/auth/signup` | validate | 8절 검증 → User 생성(`role: "user"`, `isBlocked: false`) → `{ token, user }` 201 |
 | `POST /api/auth/login` | validate | 이메일로 찾기(`+passwordHash`) → `bcryptjs.compare` → `{ token, user }` |
 | `GET /api/auth/me` | requireAuth | `{ user }`. 사용자가 지워졌으면 401 |
-| `GET /api/places/recommend` | optionalAuth, validate | `isHidden: false`인 places를 모두 읽어(최대 132곳 정도라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records 중 `placeId`가 있는 것으로 `visited` 표시·제외 |
+| `GET /api/places/recommend` | optionalAuth, validate | `isHidden: false`인 places를 모두 읽어(최대 132곳 정도라 전부 읽어도 됨) `recommend()`로 `items`·`similar` 계산. 로그인 시 그 사용자의 records 중 `placeId`가 있는 것으로 `visited` 표시·제외. 각 항목에 `cost`(v6)·`lat`·`lng`(v7)를 붙인다 |
 | `GET /api/places/search` | validate | `q`를 정규식 특수문자 이스케이프 후 이름 부분 일치(대소문자 무시), `isHidden: false`, 이름순 최대 20. **`/:id`보다 먼저 선언** |
 | `GET /api/places/:id` | optionalAuth | place가 없거나 숨김이면 404. `restaurantIds`·`stayIds`로 맛집·숙소를 읽어 `isHidden` 빼고 거리 계산·정렬, 각각 `blogLinks` 최신 3개, 다른 places(숨김 제외) 중 직선거리 50km 이내 가까운 순 최대 3곳으로 `nearby`(없으면 `[]`), 숨김을 뺀 맛집·숙소로 `estimateCost`, 이 여행지의 추천 글(`isPublic && !isHiddenByAdmin`, 차단 회원 제외) 최신 20개 + 작성자 닉네임, 로그인 시 `visited` |
 | `GET /api/records/me` | requireAuth | 내 records를 `visitedAt` 내림차순, 각 기록에 `place: { id, name, region, image }` |

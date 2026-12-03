@@ -77,6 +77,9 @@ router.get('/recommend', optionalAuth, validateRecommend, async (req, res) => {
       wished: wished.has(String(place._id)),
     }),
     cost: estimateCost(place, pick(place.restaurantIds, restById), pick(place.stayIds, stayById)),
+    // (api.md v7) 추천 결과 지도용 좌표. 없으면 화면이 여행지마다 상세를 따로 불러 느렸다
+    lat: place.lat,
+    lng: place.lng,
   });
 
   res.json({
