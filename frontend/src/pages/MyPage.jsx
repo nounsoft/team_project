@@ -142,12 +142,7 @@ function AlbumShelf({ records, onOpen }) {
             </button>
           ))}
         </div>
-        {/* 한 해 앨범이 많으면 PC에서는 이 칸 안에서 스크롤 */}
-        <AlbumGrid
-          records={shown.filter((r) => r.visitedAt.startsWith(year))}
-          onOpen={onOpen}
-          className="lg:max-h-[46rem] lg:overflow-y-auto"
-        />
+        <AlbumGrid records={shown.filter((r) => r.visitedAt.startsWith(year))} onOpen={onOpen} />
       </section>
     </div>
   );
