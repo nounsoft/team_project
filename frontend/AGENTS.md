@@ -55,6 +55,8 @@ frontend/
 ├── public/
 │   ├── favicon.svg       사이트 아이콘(파랑 바탕 + 양갈래 리본 여자아이, 12/3 로고. 그림은 components/Logo.jsx의 Girl과 같음)
 │   ├── apple-touch-icon.png  폰 홈 화면 아이콘 180px
+│   ├── manifest.webmanifest  PWA(홈 화면에 추가하면 앱처럼 전체 화면으로 열림). 서비스 워커는 두지 않음(화면이 늘 최신이도록)
+│   ├── icon-192.png, icon-512.png, icon-maskable-512.png  PWA 아이콘(favicon.svg에서 만듦. maskable은 둥근 모서리 없이 그림을 가운데 80%로)
 │   └── placeholder.svg   사진이 없을 때 기본 이미지
 ├── vite.config.js        plugins: [react(), tailwindcss()]
 └── src/
@@ -218,7 +220,7 @@ export async function request(path, { method = 'GET', query, body, auth = false 
 ```
 
 - 컴포넌트에서 색은 `bg-primary`, `text-accent`처럼 테마 이름으로만 쓴다. `bg-[#123456]` 같은 임의 색 금지.
-- `public/favicon.svg`, `public/apple-touch-icon.png`, `index.html`의 `theme-color`는 CSS 변수를 쓸 수 없어 색을 직접 적었다. `@theme` 색을 바꾸면 이 세 곳도 함께 바꾼다(PNG는 SVG에서 다시 만든다).
+- `public/favicon.svg`, `public/apple-touch-icon.png`, `public/icon-*.png`, `public/manifest.webmanifest`(`theme_color`), `index.html`의 `theme-color`는 CSS 변수를 쓸 수 없어 색을 직접 적었다. `@theme` 색을 바꾸면 이곳들도 함께 바꾼다(PNG는 SVG에서 다시 만든다).
 - 모바일(360px) 먼저 만들고 `md:`로 PC를 맞춘다.
 - 사진에는 `alt`(여행지·맛집 이름), 버튼은 최소 높이 44px, 아이콘만 있는 버튼에는 `aria-label`.
 - 서버(클라우드타입 무료)는 하루 한 번 멈추거나 잠깐 응답이 없을 수 있다. 네트워크 오류(`NETWORK_ERROR`)는 "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요" + 다시 시도 버튼으로 보여준다.
