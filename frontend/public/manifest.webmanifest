@@ -1,0 +1,21 @@
+{
+  "name": "발자국 - 나에게 맞는 여행지 추천",
+  "short_name": "발자국",
+  "description": "연령대와 여행 목적을 고르면 전국 여행지와 근처 맛집·숙소, 예상 비용을 추천합니다.",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
