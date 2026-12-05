@@ -2,8 +2,16 @@ import { useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTitle } from '../hooks/useTitle.js';
 
-// 우리 사이트 안 주소만 연다('//다른곳'처럼 바깥 사이트를 틀에 띄우지 않게)
-const safePath = (p) => (p && p.startsWith('/') && !p.startsWith('//') ? p : '/');
+// 우리 사이트 안 주소만 연다. 브라우저와 같은 방식으로 해석해 '//다른곳'·'/\다른곳'도 막고, 틀 안에 틀(/mobile)이 또 뜨지 않게
+const safePath = (p) => {
+  try {
+    const u = new URL(p || '/', window.location.origin);
+    if (u.origin !== window.location.origin || u.pathname.startsWith('/mobile')) return '/';
+    return u.pathname + u.search + u.hash;
+  } catch {
+    return '/';
+  }
+};
 
 // PC에서 폰 화면(390×844)으로 사이트를 눌러 보는 틀. 같은 사이트를 iframe으로 열어 로그인 상태도 그대로 쓴다
 export default function MobilePreviewPage() {
@@ -17,8 +25,14 @@ export default function MobilePreviewPage() {
   };
   // 틀 안에서 옮겨 다닌 마지막 화면을 PC로 연다(같은 사이트라 주소를 읽을 수 있음)
   const toPc = () => {
-    const loc = frame.current.contentWindow?.location;
-    navigate(safePath(loc ? loc.pathname + loc.search : path));
+    let here = path;
+    try {
+      const loc = frame.current.contentWindow.location;
+      here = loc.pathname + loc.search;
+    } catch {
+      // 틀이 바깥 사이트로 가 있으면 주소를 읽을 수 없으니 처음 연 화면으로
+    }
+    navigate(safePath(here));
   };
 
   return (
