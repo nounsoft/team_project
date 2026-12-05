@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { getRecommendations } from '../api/places.js';
 import { getStories } from '../api/records.js';
@@ -37,9 +38,31 @@ function Section({ title, more, children }) {
   );
 }
 
-// 첫 화면 배경: TourAPI 협재해수욕장 일몰(contentid 127490). 공공누리 제1유형(cpyrhtDivCd Type1)이라
-// 출처만 밝히면 자르고 어둡게 덮어도 된다. 다른 화면의 TourAPI 사진은 유형을 따로 확인하지 않았으니 바꾸지 않는다
-const HERO_IMAGE = 'https://tong.visitkorea.or.kr/cms/resource/63/4107963_image2_1.JPG';
+// 첫 화면 배경 사진(우리 여행지의 TourAPI 대표 사진). 모두 공공누리 제1유형(cpyrhtDivCd Type1, db/data/cache의
+// detailCommon2 응답으로 확인)이라 출처만 밝히면 자르고 어둡게 덮어도 된다. 다른 화면의 TourAPI 사진은 바꾸지 않는다
+const HERO_PHOTOS = [
+  {
+    name: '제주 협재해수욕장',
+    src: 'https://tong.visitkorea.or.kr/cms/resource/63/4107963_image2_1.JPG',
+  },
+  {
+    name: '성산일출봉',
+    src: 'https://tong.visitkorea.or.kr/cms/resource_photo/26/3052926_image2_1.jpg',
+  },
+  {
+    name: '경주 동궁과 월지',
+    src: 'https://tong.visitkorea.or.kr/cms/resource_photo/88/3020488_image2_1.JPG',
+  },
+  { name: '순천만습지', src: 'https://tong.visitkorea.or.kr/cms/resource/14/4088614_image2_1.jpg' },
+  {
+    name: '담양 메타세쿼이아길',
+    src: 'https://tong.visitkorea.or.kr/cms/resource/45/4105445_image2_1.jpg',
+  },
+  { name: '대한다원', src: 'https://tong.visitkorea.or.kr/cms/resource/20/4061220_image2_1.jpg' },
+  { name: '우도', src: 'https://tong.visitkorea.or.kr/cms/resource/71/3554771_image2_1.jpg' },
+];
+const SLIDE_MS = 5000;
+const SWIPE_PX = 50;
 
 const POINTS = [
   '전국 16개 시·도 여행지',
@@ -47,22 +70,61 @@ const POINTS = [
   '다녀온 곳은 다음 추천에서 빠져요',
 ];
 
-// 사진에는 제목만 얹고, 조건 고르기 카드는 사진을 가리지 않게 사진 바로 아래에 둔다(12/5)
+// 사진에는 제목만 얹고, 조건 고르기 카드는 사진을 가리지 않게 사진 바로 아래에 둔다(12/5).
+// 사진은 5초마다 넘어가고, 밀거나(손가락·마우스) 아래 점을 눌러 넘길 수 있다. 글은 그대로 둔다
 function Hero() {
+  const [index, setIndex] = useState(0);
+  const startX = useRef(null);
+  const count = HERO_PHOTOS.length;
+  const go = (step) => setIndex((i) => (i + step + count) % count);
+
+  // index가 바뀔 때마다(손으로 넘겨도) 5초를 새로 센다. 움직임 줄이기 설정이면 자동으로 넘기지 않는다
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const timer = setTimeout(() => setIndex((i) => (i + 1) % count), SLIDE_MS);
+    return () => clearTimeout(timer);
+  }, [index, count]);
+
+  const onPointerUp = (e) => {
+    if (startX.current === null) return;
+    const dx = e.clientX - startX.current;
+    startX.current = null;
+    if (Math.abs(dx) >= SWIPE_PX) go(dx < 0 ? 1 : -1);
+  };
+
   return (
     <div className="space-y-8">
-      <section className="relative mx-[calc(50%-50vw)] -mt-6 flex min-h-64 items-center overflow-hidden bg-slate-800 md:min-h-[30rem]">
-        <img
-          src={HERO_IMAGE}
-          alt=""
-          className="absolute inset-0 size-full object-cover object-[50%_60%]"
-        />
+      <section
+        aria-roledescription="슬라이드"
+        aria-label="여행지 사진"
+        onPointerDown={(e) => {
+          // 왼쪽 버튼(손가락)으로 누른 것만 넘김으로 센다
+          startX.current = e.button === 0 ? e.clientX : null;
+        }}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => {
+          startX.current = null;
+        }}
+        onPointerLeave={() => {
+          startX.current = null;
+        }}
+        className="relative mx-[calc(50%-50vw)] -mt-6 flex min-h-72 touch-pan-y items-center overflow-hidden bg-slate-800 select-none md:min-h-[30rem]"
+      >
+        {HERO_PHOTOS.map((photo, i) => (
+          <img
+            key={photo.src}
+            src={photo.src}
+            alt=""
+            draggable={false}
+            className={`absolute inset-0 size-full object-cover object-[50%_60%] transition-opacity duration-700 motion-reduce:transition-none ${i === index ? 'opacity-100' : 'opacity-0'}`}
+          />
+        ))}
         {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
         <div className="absolute inset-0 bg-linear-to-b from-slate-900/70 to-slate-900/25 md:bg-linear-to-r md:from-slate-900/65 md:via-slate-900/25 md:to-transparent" />
         <p className="absolute right-3 bottom-2 text-xs text-white/80">
-          사진: 한국관광공사 · 제주 협재해수욕장
+          사진: 한국관광공사 · {HERO_PHOTOS[index].name}
         </p>
-        <div className="relative mx-auto w-full max-w-5xl px-4 py-8 text-white md:py-14">
+        <div className="relative mx-auto w-full max-w-5xl px-4 pt-8 pb-20 text-white md:py-16">
           <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
             가본 곳은 빼고,
             <br />
@@ -82,9 +144,26 @@ function Hero() {
             ))}
           </ul>
         </div>
+        <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2">
+          {HERO_PHOTOS.map((photo, i) => (
+            <button
+              key={photo.src}
+              type="button"
+              onClick={() => setIndex(i)}
+              aria-label={`${photo.name} 사진 보기`}
+              aria-current={i === index}
+              className="flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <span
+                className={`block size-2.5 rounded-full ${i === index ? 'bg-white' : 'bg-white/45'}`}
+              />
+            </button>
+          ))}
+        </div>
       </section>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-lg md:p-6">
-        <h2 className="mb-5 text-xl font-bold">
+      {/* 아래 다른 섹션처럼 상자 테두리·그림자 없이 둔다 */}
+      <section>
+        <h2 className="mb-5 text-xl font-bold md:text-2xl">
           어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
         </h2>
         <ConditionForm />
