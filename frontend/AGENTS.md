@@ -103,7 +103,7 @@ frontend/
     │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장, 도장 칸을 누르면 그 지역 앨범 팝업) + FootprintBadges(발자국 배지 6개). 내 앨범의 region으로 화면에서 계산(API 추가 없음)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
-        ├── HomePage.jsx      소개 글 + 조건 고르기 카드(ConditionForm, PC는 나란히·폰은 글 아래) → 대표 사진(제주 협재해수욕장, 자르거나 덮지 않고 원본 비율, 아래에 출처) → 목적 5개 → 지역 16개(지역별 추천 글) → 사진 찍기 좋은 여행지 4곳(로그인하면 내 연령대·가본 곳 제외) → 이렇게 추천해요 → 추천 글 4개 → 앨범 만들기 안내
+        ├── HomePage.jsx      대표 사진(제주 협재해수욕장, 화면 폭 배경 + 제목·소개 글, 출처 표시) → 그 아래 조건 고르기 카드(ConditionForm, 사진을 가리지 않음) → 목적 5개 → 지역 16개(지역별 추천 글) → 사진 찍기 좋은 여행지 4곳(로그인하면 내 연령대·가본 곳 제외) → 이렇게 추천해요 → 추천 글 4개 → 앨범 만들기 안내
         ├── ConditionPage.jsx
         ├── ResultPage.jsx
         ├── PlaceDetailPage.jsx
