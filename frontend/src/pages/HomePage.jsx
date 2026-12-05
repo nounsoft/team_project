@@ -98,10 +98,14 @@ function Hero() {
         aria-roledescription="슬라이드"
         aria-label="여행지 사진"
         onPointerDown={(e) => {
-          startX.current = e.clientX;
+          // 왼쪽 버튼(손가락)으로 누른 것만 넘김으로 센다
+          startX.current = e.button === 0 ? e.clientX : null;
         }}
         onPointerUp={onPointerUp}
         onPointerCancel={() => {
+          startX.current = null;
+        }}
+        onPointerLeave={() => {
           startX.current = null;
         }}
         className="relative mx-[calc(50%-50vw)] -mt-6 flex min-h-72 touch-pan-y items-center overflow-hidden bg-slate-800 select-none md:min-h-[30rem]"
@@ -112,7 +116,7 @@ function Hero() {
             src={photo.src}
             alt=""
             draggable={false}
-            className={`absolute inset-0 size-full object-cover object-[50%_60%] transition-opacity duration-700 ${i === index ? 'opacity-100' : 'opacity-0'}`}
+            className={`absolute inset-0 size-full object-cover object-[50%_60%] transition-opacity duration-700 motion-reduce:transition-none ${i === index ? 'opacity-100' : 'opacity-0'}`}
           />
         ))}
         {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
@@ -148,7 +152,7 @@ function Hero() {
               onClick={() => setIndex(i)}
               aria-label={`${photo.name} 사진 보기`}
               aria-current={i === index}
-              className="flex size-11 items-center justify-center"
+              className="flex size-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-white"
             >
               <span
                 className={`block size-2.5 rounded-full ${i === index ? 'bg-white' : 'bg-white/45'}`}
