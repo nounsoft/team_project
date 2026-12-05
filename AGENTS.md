@@ -211,7 +211,7 @@ AI 도구는 작업 중인 폴더 밖의 파일을 만들거나 고치지 않는
 | backend | `MONGODB_URI` | DB 주소(경로에 `travel_dev` 또는 `travel_prod`) |
 | backend | `JWT_SECRET` | 32자 이상 무작위 문자열 |
 | backend | `JWT_EXPIRES_IN` | `1d` |
-| backend | `CLIENT_URL` | 허용할 화면 주소, 여러 개면 쉼표로 구분 |
+| backend | `CLIENT_URL` | 허용할 화면 주소, 여러 개면 쉼표로 구분(끝에 `/` 없이). 시연 서버 `travel-api`는 `https://team-project-silk.vercel.app,https://team-project-git-main-kyungmin-36d9.vercel.app`(운영 주소 + Vercel `main` 보조 주소, 12/5). 바꾼 뒤에는 클라우드타입에서 다시 배포해야 적용된다 |
 | backend | `CLIENT_URL_PATTERN` | (개발 서버 `travel-api-dev`만) Vercel 미리보기 주소를 허용할 정규식. 예: `^https://team-project-[a-z0-9-]+\.vercel\.app$`(Vercel 화면 프로젝트 이름이 `team-project`일 때). 시연 서버에는 넣지 않는다 |
 | backend | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary |
 | backend | `PORT` | 로컬 실행 포트, 기본 4000 |

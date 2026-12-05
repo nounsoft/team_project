@@ -109,7 +109,7 @@ export async function connectDB() {
 | 서비스 | 용도 | DB | `CLIENT_URL` | `CLIENT_URL_PATTERN` | 배포 시점 |
 | --- | --- | --- | --- | --- | --- |
 | `travel-api-dev` | 개발·Vercel 미리보기용 | `app_dev` 계정 → `travel_dev` | `http://localhost:5173` | `^https://team-project-[a-z0-9-]+\.vercel\.app$` | 11/30(월)부터. `main`에 합칠 때마다 |
-| `travel-api` | 시연(Vercel Production)용 | `app_prod` 계정 → `travel_prod` | Vercel 화면 Production 주소 | 넣지 않음 | 12/2(수)부터. 시연 버전이 확정될 때만 |
+| `travel-api` | 시연(Vercel Production)용 | `app_prod` 계정 → `travel_prod` | Vercel 화면 Production 주소 + `main` 보조 주소(`https://team-project-silk.vercel.app,https://team-project-git-main-kyungmin-36d9.vercel.app`, 12/5) | 넣지 않음 | 12/2(수)부터. 시연 버전이 확정될 때만 |
 
 공통 설정:
 
