@@ -18,7 +18,23 @@ import { useTitle } from '../hooks/useTitle.js';
 import { diaryDate, fillItems } from '../utils/album.js';
 import { thumbUrl } from '../utils/image.js';
 
-const tilts = ['-rotate-3', 'rotate-2 md:translate-y-3', '-rotate-1', 'rotate-1'];
+const MAX_GRID = 6;
+
+function Stars({ rating }) {
+  return (
+    <span className="flex" aria-hidden="true">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <svg
+          key={n}
+          viewBox="0 0 24 24"
+          className={`size-4 ${n <= rating ? 'fill-accent' : 'fill-gray-200'}`}
+        >
+          <path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" />
+        </svg>
+      ))}
+    </span>
+  );
+}
 
 // recordId를 주면 마이페이지 팝업 안에서 쓰는 것(주소 대신 props, 삭제 뒤 onDeleted)
 export default function RecordDetailPage({ recordId, onDeleted }) {
@@ -40,12 +56,9 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
   };
 
   const record = data && (changed?.id === id ? changed : data.record);
-  // 내 사진이 없으면 여행지 대표 사진을 표지로 쓴다(getPlace 실패는 표지만 비우고 넘어감)
-  const needPlacePhoto = record && !record.images.length && record.placeId;
-  const place = useApi(
-    () => (needPlacePhoto ? getPlace(record.placeId) : Promise.resolve(null)),
-    [needPlacePhoto ? record.placeId : null],
-  );
+  // 표지는 여행지 대표 사진(getPlace 실패는 내 첫 사진으로 넘어감)
+  const placeId = record?.placeId ?? null;
+  const place = useApi(() => (placeId ? getPlace(placeId) : Promise.resolve(null)), [placeId]);
 
   if (loading) return <Loading />;
   if (error) {
@@ -65,85 +78,99 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
   const todo = fills.filter((f) => !f.done);
 
   return (
-    <div className={`bg-stone-100 ${recordId ? 'pb-8' : 'mx-[calc(50%-50vw)] -my-6 pb-12'}`}>
-      <section className="relative flex min-h-56 items-end overflow-hidden bg-slate-700 md:min-h-80">
-        {photos.length > 0 ? (
-          <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
+    <div className={`bg-white ${recordId ? 'pb-8' : 'mx-[calc(50%-50vw)] -my-6 pb-12'}`}>
+      <section className="relative flex min-h-64 flex-col justify-end overflow-hidden bg-slate-800 md:min-h-96">
+        {placeImage ? (
+          // TourAPI 사진은 자르지 않는다(저작권 제3유형 변경 금지). 원본 비율 그대로 띠 안에 맞춤
+          <img src={placeImage} alt="" className="absolute inset-0 size-full object-contain" />
         ) : (
-          placeImage && (
-            // TourAPI 사진은 자르지 않는다(저작권 제3유형 변경 금지)
-            <img src={placeImage} alt="" className="absolute inset-0 size-full object-contain" />
+          // 여행지 사진을 불러오는 동안 내 사진이 먼저 보였다 바뀌지 않게 기다린다
+          !place.loading &&
+          photos.length > 0 && (
+            <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
           )
         )}
-        <div className="relative w-full bg-slate-900/55 px-4 pt-5 pb-16 text-white md:pb-20">
-          <div className="mx-auto max-w-3xl space-y-1">
-            <p className="text-amber-200">
-              {diaryDate.format(new Date(record.visitedAt))} · {REGIONS[record.region]}
-            </p>
-            <h1 className="text-3xl font-bold md:text-4xl">{record.title || record.placeName}</h1>
-            {record.title && <p className="text-slate-200">{record.placeName}</p>}
+        <div className="relative bg-gradient-to-t from-slate-900/85 to-transparent px-4 pt-24 pb-6 text-white md:pb-8">
+          <div className="mx-auto flex max-w-3xl items-end justify-between gap-4">
+            <div className="min-w-0 space-y-1">
+              <p className="text-sm font-bold tracking-wider text-amber-200">
+                {REGIONS[record.region]} · {diaryDate.format(new Date(record.visitedAt))}
+              </p>
+              <h1 className="text-3xl font-black md:text-4xl">
+                {record.title || record.placeName}
+              </h1>
+              {record.title && <p className="text-gray-200">{record.placeName}</p>}
+            </div>
+            <div
+              className="flex shrink-0 flex-col items-center gap-0.5 rounded-2xl bg-white px-3 py-2 text-gray-900"
+              role="img"
+              aria-label={`별점 ${record.rating}점`}
+            >
+              <Stars rating={record.rating} />
+              <span className="text-xs text-gray-600">별점 {record.rating}</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <article className="relative mx-3 -mt-12 max-w-3xl space-y-8 rounded-md bg-white p-5 shadow-lg md:mx-auto md:p-12">
-        <div
-          className="absolute -top-8 right-4 flex size-24 -rotate-6 flex-col items-center justify-center rounded-full border-[3px] border-amber-600 bg-white text-amber-700 md:right-10 md:size-28"
-          role="img"
-          aria-label={`별점 ${record.rating}점`}
-        >
-          <span className="text-2xl font-bold">★ {record.rating}</span>
-          <span className="text-xs font-bold">다녀왔어요</span>
-        </div>
-
-        <header className="space-y-3 pr-24">
+      <article className="mx-auto max-w-3xl space-y-8 px-4 pt-6">
+        <header className="flex flex-wrap items-center justify-between gap-3">
           {isMine ? <RecordBadges record={record} /> : <p className="text-sm">{record.nickname}</p>}
-          {isMine && (
-            <RecordActions
-              record={record}
-              onChanged={setChanged}
-              onDeleted={onDeleted ?? (() => navigate('/mypage', { replace: true }))}
-            />
-          )}
-          {/* 남이 볼 수 있는 추천 글일 때만(비공개·숨긴 앨범 주소는 남에게 404). 남의 글(Review)에는 isPublic이 없다 */}
-          {record.isPublic !== false && !record.isHiddenByAdmin && (
-            <ShareButton
-              key={record.id}
-              path={`/records/${record.id}`}
-              title={`${record.title || record.placeName} · 발자국`}
-            />
-          )}
+          <div className="flex flex-wrap items-start gap-2">
+            {isMine && (
+              <RecordActions
+                record={record}
+                onChanged={setChanged}
+                onDeleted={onDeleted ?? (() => navigate('/mypage', { replace: true }))}
+              />
+            )}
+            {/* 남이 볼 수 있는 추천 글일 때만(비공개·숨긴 앨범 주소는 남에게 404). 남의 글(Review)에는 isPublic이 없다 */}
+            {record.isPublic !== false && !record.isHiddenByAdmin && (
+              <ShareButton
+                key={record.id}
+                path={`/records/${record.id}`}
+                title={`${record.title || record.placeName} · 발자국`}
+              />
+            )}
+          </div>
         </header>
+
+        {record.text && (
+          <p className="text-lg leading-loose font-medium whitespace-pre-line text-gray-800 md:text-xl">
+            {record.text}
+          </p>
+        )}
 
         {photos.length > 0 && (
           <section className="space-y-3">
-            <ul className="flex flex-wrap justify-center gap-4 py-2 md:gap-6">
-              {record.images.slice(0, tilts.length).map((img, i) => (
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">사진</h2>
+              <button
+                type="button"
+                onClick={() => openPhoto(0)}
+                className="min-h-11 rounded-lg px-2 text-sm text-primary hover:underline"
+              >
+                {photos.length}장 크게 보기
+              </button>
+            </div>
+            <ul className="grid grid-cols-2 gap-2 md:grid-cols-3">
+              {record.images.slice(0, MAX_GRID).map((img, i) => (
                 <li key={img.publicId}>
                   <button
                     type="button"
                     onClick={() => openPhoto(i)}
                     aria-label={`${record.placeName} 사진 ${i + 1} 크게 보기`}
-                    className={`block bg-white p-2 pb-6 shadow-md transition hover:-translate-y-1 ${tilts[i]}`}
+                    className="block w-full overflow-hidden rounded-xl"
                   >
                     <img
                       src={thumbUrl(img.url, 400)}
                       alt=""
-                      className="size-28 object-cover md:size-48"
+                      className="aspect-square w-full object-cover transition hover:scale-105"
                     />
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="text-center">
-              <button
-                type="button"
-                onClick={() => openPhoto(0)}
-                className="min-h-11 rounded-lg px-3 text-sm text-primary underline"
-              >
-                사진 {photos.length}장 크게 보기
-              </button>
-            </p>
             {/* <dialog>가 Esc 닫기·포커스 가두기를 해 준다. 바깥(어두운 곳)을 눌러도 닫힌다 */}
             <dialog
               ref={photoDialog}
@@ -173,23 +200,17 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
           </section>
         )}
 
-        {record.text && (
-          <p className="border-y border-dashed border-amber-200 py-4 text-lg leading-loose whitespace-pre-line">
-            {record.text}
-          </p>
-        )}
-
         {(record.restaurants.length > 0 || record.stays.length > 0) && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-3 md:grid-cols-2">
             {record.restaurants.length > 0 && (
-              <section className="-rotate-1 space-y-2 bg-amber-100 p-4">
-                <h2 className="font-bold">먹은 곳</h2>
+              <section className="space-y-2 rounded-2xl border border-gray-200 p-5">
+                <h2 className="text-xs font-bold tracking-widest text-amber-700">먹은 곳</h2>
                 <PlaceLinkList items={record.restaurants} region={record.region} />
               </section>
             )}
             {record.stays.length > 0 && (
-              <section className="rotate-1 space-y-2 bg-blue-100 p-4">
-                <h2 className="font-bold">잔 곳</h2>
+              <section className="space-y-2 rounded-2xl border border-gray-200 p-5">
+                <h2 className="text-xs font-bold tracking-widest text-primary">잔 곳</h2>
                 <PlaceLinkList items={record.stays} region={record.region} />
               </section>
             )}
@@ -199,28 +220,36 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
         {isMine && record.expenses?.length > 0 && <ExpenseSummary record={record} />}
 
         {todo.length > 0 && (
-          <section className="space-y-3 border-t-2 border-dashed border-amber-200 pt-6">
-            <div className="flex items-baseline justify-between">
-              <h2 className="text-xl font-bold">일기 채우기</h2>
-              <span className="text-sm text-stone-600">
-                {doneCount} / {fills.length} 완성
+          <section className="space-y-4 rounded-2xl bg-gray-50 p-5 md:p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold">일기 채우기</h2>
+              <span className="text-sm font-bold text-primary">
+                {doneCount} / {fills.length}
               </span>
             </div>
-            <div className="h-3 rounded-full bg-amber-100">
+            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
               <div
-                className="h-3 rounded-full bg-amber-600"
+                className="h-2 rounded-full bg-primary"
                 style={{ width: `${(doneCount / fills.length) * 100}%` }}
               />
             </div>
-            <ul className="grid gap-3 pt-1 md:grid-cols-2">
+            <ul className="grid gap-3 md:grid-cols-2">
               {todo.map((f) => (
                 <li key={f.title}>
                   <Link
                     to={`/records/${record.id}/edit`}
-                    className="flex min-h-24 flex-col gap-1 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50 p-4 hover:bg-amber-100"
+                    className="flex min-h-11 items-center gap-3 rounded-xl border border-dashed border-primary/40 bg-white p-4 hover:bg-primary/5"
                   >
-                    <strong className="text-lg text-amber-800">＋ {f.title}</strong>
-                    <span className="text-sm text-stone-600">{f.hint}</span>
+                    <span
+                      className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-xl text-primary"
+                      aria-hidden="true"
+                    >
+                      ＋
+                    </span>
+                    <span className="flex flex-col">
+                      <strong className="text-gray-900">{f.title}</strong>
+                      <span className="text-sm text-gray-600">{f.hint}</span>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -229,16 +258,16 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
         )}
 
         {record.placeId && (
-          <section className="flex flex-col items-start justify-between gap-3 rounded-xl bg-primary/5 p-5 md:flex-row md:items-center">
+          <section className="flex flex-col items-start justify-between gap-3 rounded-2xl bg-primary p-5 text-white md:flex-row md:items-center md:px-6">
             <div>
               <strong className="block">{record.placeName} 여행지 정보</strong>
-              <span className="text-sm text-gray-600">
+              <span className="text-sm text-blue-100">
                 근처 맛집·숙소와 예상 비용을 다시 볼 수 있어요
               </span>
             </div>
             <Link
               to={`/places/${record.placeId}`}
-              className="inline-flex min-h-11 items-center rounded-lg bg-white px-4 font-semibold text-primary"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-xl bg-white px-4 font-bold text-primary"
             >
               여행지 보기
             </Link>
