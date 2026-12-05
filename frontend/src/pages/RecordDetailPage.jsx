@@ -84,6 +84,8 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
           // TourAPI 사진은 자르지 않는다(저작권 제3유형 변경 금지). 원본 비율 그대로 띠 안에 맞춤
           <img src={placeImage} alt="" className="absolute inset-0 size-full object-contain" />
         ) : (
+          // 여행지 사진을 불러오는 동안 내 사진이 먼저 보였다 바뀌지 않게 기다린다
+          !place.loading &&
           photos.length > 0 && (
             <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
           )
@@ -111,7 +113,7 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
         </div>
       </section>
 
-      <article className="mx-auto max-w-3xl space-y-8 px-4 pt-6 md:px-0">
+      <article className="mx-auto max-w-3xl space-y-8 px-4 pt-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           {isMine ? <RecordBadges record={record} /> : <p className="text-sm">{record.nickname}</p>}
           <div className="flex flex-wrap items-start gap-2">
