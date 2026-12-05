@@ -43,58 +43,54 @@ function Section({ title, more, children }) {
   );
 }
 
-// 첫 화면 배경: TourAPI 협재해수욕장 일몰(contentid 127490). 공공누리 제1유형(cpyrhtDivCd Type1)이라
-// 출처만 밝히면 자르고 어둡게 덮어도 된다. 다른 화면의 TourAPI 사진은 유형을 따로 확인하지 않았으니 바꾸지 않는다
+// 첫 화면 사진: TourAPI 협재해수욕장 일몰(contentid 127490, 940×627). 공공누리 제1유형(cpyrhtDivCd Type1).
+// 소개 글·조건 카드를 먼저 두고, 사진은 자르거나 덮지 않고 통째로 보여 준다(12/5 A안)
 const HERO_IMAGE = 'https://tong.visitkorea.or.kr/cms/resource/63/4107963_image2_1.JPG';
 
 function Hero() {
   return (
-    // PC는 사진 위에 글과 조건 카드를 나란히, 폰은 사진(글) 아래에 조건 카드를 따로 둔다.
-    // PC에서는 사진 칸을 static으로 풀어 사진이 섹션 전체(화면 폭)를 덮게 한다
-    <section className="relative mx-[calc(50%-50vw)] -mt-6 md:overflow-hidden md:bg-slate-800">
-      <div className="mx-auto grid max-w-5xl md:grid-cols-[1fr_440px] md:items-center md:gap-10 md:px-4 md:py-14">
-        <div className="relative overflow-hidden bg-slate-800 px-4 pt-8 pb-10 md:static md:overflow-visible md:bg-transparent md:p-0">
-          <img
-            src={HERO_IMAGE}
-            alt=""
-            className="absolute inset-0 size-full object-cover object-[50%_60%]"
-          />
-          {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
-          <div className="absolute inset-0 bg-linear-to-b from-slate-900/70 to-slate-900/25 md:bg-linear-to-r md:from-slate-900/65 md:via-slate-900/25 md:to-transparent" />
-          <p className="absolute right-3 bottom-2 text-xs text-white/80">
-            사진: 한국관광공사 · 제주 협재해수욕장
+    <div className="space-y-8">
+      <section className="grid items-center gap-6 md:grid-cols-[1fr_440px] md:gap-10">
+        <div>
+          <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
+            가본 곳은 빼고,
+            <br />
+            나에게 맞는 다음 여행지
+          </h1>
+          <p className="text-gray-600 md:text-lg">
+            세 번만 고르면 여행지·맛집·숙소·예상 비용까지 한 번에.
           </p>
-          <div className="relative text-white">
-            <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
-              가본 곳은 빼고,
-              <br />
-              나에게 맞는 다음 여행지
-            </h1>
-            <p className="text-slate-200 md:text-lg">
-              세 번만 고르면 여행지·맛집·숙소·예상 비용까지 한 번에.
-            </p>
-            <ul className="mt-6 hidden space-y-2 text-slate-200 md:block">
-              {POINTS.map((point) => (
-                <li key={point}>
-                  <span aria-hidden="true" className="mr-2 font-bold text-accent">
-                    ✓
-                  </span>
-                  {point}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <ul className="mt-6 hidden space-y-2 text-gray-700 md:block">
+            {POINTS.map((point) => (
+              <li key={point}>
+                <span aria-hidden="true" className="mr-2 font-bold text-accent">
+                  ✓
+                </span>
+                {point}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="px-4 pt-6 md:p-0">
-          <div className="relative rounded-2xl border border-gray-200 bg-white p-5 text-gray-900 shadow-lg md:border-0 md:p-6 md:shadow-xl">
-            <h2 className="mb-5 text-xl font-bold">
-              어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
-            </h2>
-            <ConditionForm />
-          </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-lg md:p-6">
+          <h2 className="mb-5 text-xl font-bold">
+            어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
+          </h2>
+          <ConditionForm />
         </div>
-      </div>
-    </section>
+      </section>
+      <figure className="space-y-1.5">
+        <img
+          src={HERO_IMAGE}
+          alt="제주 협재해수욕장 노을"
+          width="940"
+          height="627"
+          className="h-auto w-full rounded-2xl bg-gray-100"
+        />
+        <figcaption className="text-right text-xs text-gray-500">
+          사진: 한국관광공사 · 제주 협재해수욕장
+        </figcaption>
+      </figure>
+    </div>
   );
 }
 
