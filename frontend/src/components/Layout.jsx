@@ -18,8 +18,8 @@ export default function Layout() {
           <Link to="/" className="flex min-h-11 shrink-0 items-center" aria-label="발자국 홈">
             <Logo />
           </Link>
-          {/* 관리자(메뉴 4개)는 폰에서 한 줄에 안 들어가 글자가 꺾이지 않게 메뉴 줄을 통째로 아래로 내린다 */}
-          <nav className="ml-auto flex text-sm md:text-base">
+          {/* 관리자(메뉴 5개)는 폰에서 한 줄에 안 들어가 글자가 꺾이지 않게 메뉴 줄을 통째로 아래로 내린다 */}
+          <nav className="ml-auto flex flex-wrap justify-end text-sm md:text-base">
             <NavLink to="/stories" className={navClass}>
               추천 글
             </NavLink>
@@ -31,6 +31,11 @@ export default function Layout() {
             {!loading && (
               <NavLink to={user ? '/mypage' : '/login'} className={navClass}>
                 {user ? '마이페이지' : '로그인'}
+              </NavLink>
+            )}
+            {!loading && user && (
+              <NavLink to="/records/new" className={navClass}>
+                앨범 만들기
               </NavLink>
             )}
             {!loading && user && (
