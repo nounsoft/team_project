@@ -79,24 +79,34 @@ export default function RecordDetailPage({ recordId, onDeleted }) {
 
   return (
     <div className={`bg-white ${recordId ? 'pb-8' : 'mx-[calc(50%-50vw)] -my-6 pb-12'}`}>
-      <section className="relative flex min-h-64 flex-col justify-end overflow-hidden bg-slate-800 md:min-h-96">
-        {placeImage ? (
-          // TourAPI 사진은 자르지 않는다(저작권 제3유형 변경 금지). 원본 비율 그대로 띠 안에 맞춤
-          <img src={placeImage} alt="" className="absolute inset-0 size-full object-contain" />
-        ) : (
-          // 여행지 사진을 불러오는 동안 내 사진이 먼저 보였다 바뀌지 않게 기다린다
-          !place.loading &&
-          photos.length > 0 && (
-            <img src={photos[0]} alt="" className="absolute inset-0 size-full object-cover" />
-          )
-        )}
-        <div className="relative bg-gradient-to-t from-slate-900/85 to-transparent px-4 pt-24 pb-6 text-white md:pb-8">
-          <div className="mx-auto flex max-w-3xl items-end justify-between gap-4">
+      {/* 표지는 본문 폭 카드. 화면 폭 띠는 가로 사진 양옆이 비어 보여서 */}
+      <section className="mx-auto max-w-3xl px-4 pt-6">
+        {/* 사진과 제목을 한 칸에 겹쳐 쌓아, 제목이 길면 카드가 같이 늘어난다(잘리지 않게) */}
+        <div className="grid min-h-48 overflow-hidden rounded-2xl bg-slate-800">
+          {placeImage ? (
+            // TourAPI 사진은 자르지 않는다(저작권 제3유형 변경 금지). 원본 비율 그대로 카드 폭에 맞춤
+            <img
+              src={placeImage}
+              alt=""
+              className="col-start-1 row-start-1 max-h-[36rem] w-full self-center object-contain"
+            />
+          ) : (
+            // 여행지 사진을 불러오는 동안 내 사진이 먼저 보였다 바뀌지 않게 기다린다
+            !place.loading &&
+            photos.length > 0 && (
+              <img
+                src={photos[0]}
+                alt=""
+                className="col-start-1 row-start-1 aspect-[3/2] w-full self-center object-cover"
+              />
+            )
+          )}
+          <div className="col-start-1 row-start-1 flex items-end justify-between gap-4 self-end bg-gradient-to-t from-slate-900/85 to-transparent px-4 pt-16 pb-4 text-white md:px-6 md:pb-6">
             <div className="min-w-0 space-y-1">
               <p className="text-sm font-bold tracking-wider text-amber-200">
                 {REGIONS[record.region]} · {diaryDate.format(new Date(record.visitedAt))}
               </p>
-              <h1 className="text-3xl font-black md:text-4xl">
+              <h1 className="text-2xl font-black md:text-4xl">
                 {record.title || record.placeName}
               </h1>
               {record.title && <p className="text-gray-200">{record.placeName}</p>}
