@@ -112,6 +112,7 @@ frontend/
         ├── MyPage.jsx        PC는 두 칸(왼쪽: 프로필·발자국 지도·"가고 싶은 곳"은 처음부터 펼침, "발자국 배지"는 눌러야 펼침(한 번에 하나), 오른쪽: 내 앨범 = 지역 칩 + 연도 탭, 칸 안 스크롤 없이 아래로 이어서 표시). 표지 카드에 별점 도장·공개 여부·"일기 N/6", 누르면 앨범 팝업(RecordDetailPage를 recordId로). 수정·공개·삭제는 앨범 안에서
         ├── StoryListPage.jsx 추천 글 코너(공개 앨범 목록)
         ├── RecordDetailPage.jsx 앨범·추천 글 보기(매거진 모양: 맨 위 표지는 여행지 대표 사진(자르지 않음, 없으면 내 첫 사진)에 제목·별점, 이야기, 사진 격자(크게 보기 팝업), 먹은 곳·잔 곳 카드. 본인이면 수정·삭제·공개 전환과 빈 항목 "일기 채우기" 카드)
+        ├── MobilePreviewPage.jsx PC에서 폰 크기 틀로 보기(`/mobile?path=`)
         └── AdminPage.jsx     관리자 화면(탭: 여행지·맛집·숙소 / 블로그 글 연결 / 추천 글(숨기기, 직접 입력 앨범을 여행지에 연결, 작성자 차단) / 회원 / 발자국 배지 발급 기준 보기)
 ```
 
@@ -131,6 +132,7 @@ frontend/
 | `/stories` | StoryListPage | - | 쿼리 `region`, `page` → `getStories` |
 | `/records/:id` | RecordDetailPage | - | `getRecord(id)`. 본인 것이면 수정·삭제·공개 전환 버튼 |
 | `/admin` | AdminPage | 관리자 | `user.role !== 'admin'`이면 홈으로. 헤더의 "관리자" 메뉴도 관리자에게만 보임 |
+| `/mobile` | MobilePreviewPage | - | PC에서 폰 크기(390×844) 틀 안에 사이트를 iframe으로 띄워 눌러 봄. 쿼리 `path`(우리 사이트 안 주소만, 기본 `/`). 헤더 "모바일로 보기" 버튼(PC에서만 보임)이 지금 화면 주소를 `path`로 넘김 |
 | `*` | 없는 주소 | - | "페이지를 찾을 수 없습니다" + 홈 링크 |
 
 모든 페이지는 `Layout` 안에 둔다. 쿼리 이름은 API와 같은 `age`, `purpose`, `companion`을 쓴다(`with` 금지).

@@ -7,8 +7,9 @@ const navClass = ({ isActive }) =>
 
 export default function Layout() {
   const { user, loading, logout } = useAuth();
+  const { pathname, search } = useLocation();
   // 마이페이지는 왼쪽(지도)·오른쪽(앨범) 두 칸이라 넓게 쓴다
-  const width = useLocation().pathname === '/mypage' ? 'max-w-7xl' : 'max-w-5xl';
+  const width = pathname === '/mypage' ? 'max-w-7xl' : 'max-w-5xl';
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip font-sans text-gray-900">
       <header className="sticky top-0 z-10 border-b border-gray-200 bg-white/95 backdrop-blur">
@@ -46,6 +47,26 @@ export default function Layout() {
               >
                 로그아웃
               </button>
+            )}
+            {/* PC에서 지금 화면을 폰 크기로 바로 보는 버튼이라 폰(md 미만)에서는 숨긴다 */}
+            {pathname !== '/mobile' && (
+              <Link
+                to={`/mobile?path=${encodeURIComponent(pathname + search)}`}
+                className="ml-2 hidden min-h-11 items-center gap-1.5 self-center rounded-full border border-primary px-4 text-sm font-semibold whitespace-nowrap text-primary hover:bg-primary/5 md:flex"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <rect x="6" y="2" width="12" height="20" rx="2.5" />
+                  <path d="M11 18h2" />
+                </svg>
+                모바일로 보기
+              </Link>
             )}
           </nav>
         </div>
