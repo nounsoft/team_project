@@ -161,8 +161,9 @@ function Hero() {
           ))}
         </div>
       </section>
-      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-lg md:p-6">
-        <h2 className="mb-5 text-xl font-bold">
+      {/* 아래 다른 섹션처럼 상자 테두리·그림자 없이 둔다 */}
+      <section>
+        <h2 className="mb-5 text-xl font-bold md:text-2xl">
           어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
         </h2>
         <ConditionForm />
