@@ -86,7 +86,7 @@ frontend/
     │   ├── format.js     formatWon, formatDate
     │   └── album.js      diaryDate, fillItems(앨범 "일기 채우기" 6항목. 앨범 화면 카드와 마이페이지 "일기 N/6"이 같이 씀)
     ├── components/
-    │   ├── Layout.jsx        헤더(로고, 로그인/마이페이지 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
+    │   ├── Layout.jsx        헤더(로고, 메뉴: 추천 글 · 관리자(관리자만) · 마이페이지(로그아웃 상태면 로그인) · 앨범 만들기 · 로그아웃(이 둘은 로그인했을 때만), PC에서만 "모바일로 보기" 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
     │   ├── Loading.jsx       로딩 표시
     │   ├── ErrorMessage.jsx  props: message, onRetry
     │   ├── RequireAuth.jsx   로그인 안 했으면 /login?redirect=<현재 경로>로 보냄
@@ -103,7 +103,7 @@ frontend/
     │   ├── FootprintMap.jsx  마이페이지 "내 발자국 지도"(16개 시·도 칸 지도, 다녀온 곳에 도장, 도장 칸을 누르면 그 지역 앨범 팝업) + FootprintBadges(발자국 배지 6개). 내 앨범의 region으로 화면에서 계산(API 추가 없음)
     │   └── PhotoUploader.jsx props: value(images[]), onChange(images[]), onBusyChange(boolean, 올리는 중 여부)
     └── pages/
-        ├── HomePage.jsx
+        ├── HomePage.jsx      대표 사진(제주 협재해수욕장, 출처 표시) + 조건 고르기 카드(ConditionForm, PC는 사진 오른쪽·폰은 사진 아래) → 목적 5개 → 지역 16개(지역별 추천 글) → 사진 찍기 좋은 여행지 4곳(로그인하면 내 연령대·가본 곳 제외) → 이렇게 추천해요 → 추천 글 4개 → 앨범 만들기 안내
         ├── ConditionPage.jsx
         ├── ResultPage.jsx
         ├── PlaceDetailPage.jsx
@@ -120,7 +120,7 @@ frontend/
 
 | 주소 | 페이지 | 로그인 | 비고 |
 | --- | --- | --- | --- |
-| `/` | HomePage | - | "추천 받기" → `/conditions` |
+| `/` | HomePage | - | 홈 안의 조건 고르기 카드에서 바로 `/results?age=&purpose=&companion=`으로. 목적 카드는 `/conditions?purpose=<코드>`, 지역 버튼은 `/stories?region=<코드>` |
 | `/conditions` | ConditionPage | - | 연령대·목적 필수, 동행 선택. 로그인했으면 `user.ageGroup`을 연령대 기본값으로 미리 선택. 제출 → `/results?age=20s&purpose=photo&companion=couple` |
 | `/results` | ResultPage | - | 쿼리 `age`, `purpose`, `companion`, `includeVisited`를 그대로 `getRecommendations`에 넘김. 필수 값이 없으면 API를 호출하지 않고 `/conditions`로 |
 | `/places/:id` | PlaceDetailPage | - | `getPlace(id)` |
