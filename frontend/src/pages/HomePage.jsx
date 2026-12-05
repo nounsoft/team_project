@@ -49,43 +49,49 @@ const HERO_IMAGE = 'https://tong.visitkorea.or.kr/cms/resource/63/4107963_image2
 
 function Hero() {
   return (
-    <section className="relative mx-[calc(50%-50vw)] -mt-6 overflow-hidden bg-slate-800">
-      <img
-        src={HERO_IMAGE}
-        alt=""
-        className="absolute inset-0 size-full object-cover object-[50%_60%]"
-      />
-      {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
-      <div className="absolute inset-0 bg-linear-to-b from-slate-900/70 to-slate-900/25 md:bg-linear-to-r md:from-slate-900/65 md:via-slate-900/25 md:to-transparent" />
-      <p className="absolute right-3 bottom-2 text-xs text-white/80">
-        사진: 한국관광공사 · 제주 협재해수욕장
-      </p>
-      <div className="relative mx-auto grid max-w-5xl items-center gap-6 px-4 py-8 md:grid-cols-[1fr_440px] md:gap-10 md:py-14">
-        <div className="text-white">
-          <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
-            가본 곳은 빼고,
-            <br />
-            나에게 맞는 다음 여행지
-          </h1>
-          <p className="text-slate-200 md:text-lg">
-            세 번만 고르면 여행지·맛집·숙소·예상 비용까지 한 번에.
+    // PC는 사진 위에 글과 조건 카드를 나란히, 폰은 사진(글) 아래에 조건 카드를 따로 둔다.
+    // PC에서는 사진 칸을 static으로 풀어 사진이 섹션 전체(화면 폭)를 덮게 한다
+    <section className="relative mx-[calc(50%-50vw)] -mt-6 md:overflow-hidden md:bg-slate-800">
+      <div className="mx-auto grid max-w-5xl md:grid-cols-[1fr_440px] md:items-center md:gap-10 md:px-4 md:py-14">
+        <div className="relative overflow-hidden bg-slate-800 px-4 pt-8 pb-10 md:static md:overflow-visible md:bg-transparent md:p-0">
+          <img
+            src={HERO_IMAGE}
+            alt=""
+            className="absolute inset-0 size-full object-cover object-[50%_60%]"
+          />
+          {/* 사진 밝기와 상관없이 흰 글자가 읽히도록 왼쪽(폰은 위쪽)을 더 어둡게 덮는다 */}
+          <div className="absolute inset-0 bg-linear-to-b from-slate-900/70 to-slate-900/25 md:bg-linear-to-r md:from-slate-900/65 md:via-slate-900/25 md:to-transparent" />
+          <p className="absolute right-3 bottom-2 text-xs text-white/80">
+            사진: 한국관광공사 · 제주 협재해수욕장
           </p>
-          <ul className="mt-6 hidden space-y-2 text-slate-200 md:block">
-            {POINTS.map((point) => (
-              <li key={point}>
-                <span aria-hidden="true" className="mr-2 font-bold text-accent">
-                  ✓
-                </span>
-                {point}
-              </li>
-            ))}
-          </ul>
+          <div className="relative text-white">
+            <h1 className="mb-3 text-3xl leading-tight font-bold md:text-5xl">
+              가본 곳은 빼고,
+              <br />
+              나에게 맞는 다음 여행지
+            </h1>
+            <p className="text-slate-200 md:text-lg">
+              세 번만 고르면 여행지·맛집·숙소·예상 비용까지 한 번에.
+            </p>
+            <ul className="mt-6 hidden space-y-2 text-slate-200 md:block">
+              {POINTS.map((point) => (
+                <li key={point}>
+                  <span aria-hidden="true" className="mr-2 font-bold text-accent">
+                    ✓
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-        <div className="rounded-2xl bg-white p-5 text-gray-900 shadow-xl md:p-6">
-          <h2 className="mb-5 text-xl font-bold">
-            어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
-          </h2>
-          <ConditionForm />
+        <div className="px-4 pt-6 md:p-0">
+          <div className="relative rounded-2xl border border-gray-200 bg-white p-5 text-gray-900 shadow-lg md:border-0 md:p-6 md:shadow-xl">
+            <h2 className="mb-5 text-xl font-bold">
+              어떤 여행을 떠나볼까요? <span aria-hidden="true">✈️</span>
+            </h2>
+            <ConditionForm />
+          </div>
         </div>
       </div>
     </section>
