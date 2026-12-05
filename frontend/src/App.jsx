@@ -6,6 +6,7 @@ import AdminPage from './pages/AdminPage.jsx';
 import ConditionPage from './pages/ConditionPage.jsx';
 import HomePage from './pages/HomePage.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import MobilePreviewPage from './pages/MobilePreviewPage.jsx';
 import MyPage from './pages/MyPage.jsx';
 import PlaceDetailPage from './pages/PlaceDetailPage.jsx';
 import RecordDetailPage from './pages/RecordDetailPage.jsx';
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="/mypage" element={auth(<MyPage />)} />
         <Route path="/stories" element={<StoryListPage />} />
         <Route path="/admin" element={<AdminPage />} />
+        <Route path="/mobile" element={<MobilePreviewPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
