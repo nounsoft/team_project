@@ -72,6 +72,7 @@ PR을 올리면 GitHub Actions가 위 검사와 백엔드 테스트·화면 빌�
 | 대상 | 주소 | 연결된 서버·DB |
 | --- | --- | --- |
 | 화면 (시연) | https://team-project-silk.vercel.app (`team-project.vercel.app`은 다른 사람이 쓰고 있어 Vercel이 `-silk`를 붙였습니다) | 시연 서버 → `travel_prod` |
+| 화면 (`main` 보조 주소) | https://team-project-git-main-kyungmin-36d9.vercel.app (Vercel이 `main` 배포마다 붙이는 주소. 운영과 같은 화면) | 시연 서버 → `travel_prod`. 시연 서버 `CLIENT_URL`에 운영 주소와 함께 등록(12/5) |
 | 화면 (PR 미리보기) | PR마다 Vercel이 만드는 `https://team-project-<해시>.vercel.app` 주소(PR 화면의 Vercel 체크·댓글에 표시) | 개발 서버 → `travel_dev` |
 | 서버 (개발 `travel-api-dev`) | https://port-0-travel-api-dev-mx3bk712a9380685.sel3.cloudtype.app | `travel_dev` |
 | 서버 (시연 `travel-api`) | https://port-0-travel-api-mx3bk712a9380685.sel3.cloudtype.app | `travel_prod` |
