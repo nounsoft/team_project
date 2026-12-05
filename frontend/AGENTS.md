@@ -86,7 +86,7 @@ frontend/
     │   ├── format.js     formatWon, formatDate
     │   └── album.js      diaryDate, fillItems(앨범 "일기 채우기" 6항목. 앨범 화면 카드와 마이페이지 "일기 N/6"이 같이 씀)
     ├── components/
-    │   ├── Layout.jsx        헤더(로고, 메뉴: 추천 글 · 관리자(관리자만) · 마이페이지(로그아웃 상태면 로그인) · 앨범 만들기 · 로그아웃, PC에서만 "모바일로 보기" 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
+    │   ├── Layout.jsx        헤더(로고, 메뉴: 추천 글 · 관리자(관리자만) · 마이페이지(로그아웃 상태면 로그인) · 앨범 만들기 · 로그아웃(이 둘은 로그인했을 때만), PC에서만 "모바일로 보기" 버튼) + <Outlet/> + 하단 출처 "자료 출처: 한국관광공사"
     │   ├── Loading.jsx       로딩 표시
     │   ├── ErrorMessage.jsx  props: message, onRetry
     │   ├── RequireAuth.jsx   로그인 안 했으면 /login?redirect=<현재 경로>로 보냄
